@@ -1,0 +1,59 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/ConsultaCepService.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/ConsultaCepService.java
+index 32bf445..9ab10fb 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/ConsultaCepService.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/ConsultaCepService.java
+@@ -4,20 +4,44 @@ import io.github.franciscopaulinoq.zelaseveriano.application.dto.ConsultaCepDTO;
+ import io.github.franciscopaulinoq.zelaseveriano.application.dto.EnderecoCepDTO;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.exception.CepNaoEncontradoException;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.integration.CepGateway;
++import java.time.Duration;
++import java.util.Collections;
++import java.util.LinkedHashMap;
+ import java.util.Map;
+-import java.util.concurrent.ConcurrentHashMap;
+ import lombok.RequiredArgsConstructor;
+ import org.springframework.stereotype.Service;
+ 
+ @Service
+ @RequiredArgsConstructor
+ public class ConsultaCepService {
++  private static final int CAPACIDADE_CACHE = 200;
++  private static final long VALIDADE_CACHE_NANOS = Duration.ofMinutes(10).toNanos();
++
+   private final CepGateway cepGateway;
+-  private final Map<String, EnderecoCepDTO> cache = new ConcurrentHashMap<>();
++  private final Map<String, EntradaCache> cache =
++      Collections.synchronizedMap(
++          new LinkedHashMap<>(CAPACIDADE_CACHE, 0.75f, true) {
++            @Override
++            protected boolean removeEldestEntry(Map.Entry<String, EntradaCache> eldest) {
++              return size() > CAPACIDADE_CACHE;
++            }
++          });
+ 
+   public EnderecoCepDTO consultar(ConsultaCepDTO dados) {
+     String cep = dados.cep().replace("-", "");
+-    return cache.computeIfAbsent(cep, this::buscar);
++    synchronized (cache) {
++      EntradaCache entrada = cache.get(cep);
++      if (entrada != null && System.nanoTime() - entrada.criadoEmNanos() < VALIDADE_CACHE_NANOS) {
++        return entrada.endereco();
++      }
++      cache.remove(cep);
++    }
++
++    EnderecoCepDTO endereco = buscar(cep);
++    synchronized (cache) {
++      cache.put(cep, new EntradaCache(endereco, System.nanoTime()));
++    }
++    return endereco;
+   }
+ 
+   private EnderecoCepDTO buscar(String cep) {
+@@ -26,4 +50,6 @@ public class ConsultaCepService {
+         .map(EnderecoCepDTO::de)
+         .orElseThrow(CepNaoEncontradoException::new);
+   }
++
++  private record EntradaCache(EnderecoCepDTO endereco, long criadoEmNanos) {}
+ }

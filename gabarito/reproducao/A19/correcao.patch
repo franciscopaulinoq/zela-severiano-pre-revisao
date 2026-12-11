@@ -1,0 +1,14 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/exportacao/CsvEscritorPadrao.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/exportacao/CsvEscritorPadrao.java
+index 63e2d39..85b8712 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/exportacao/CsvEscritorPadrao.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/exportacao/CsvEscritorPadrao.java
+@@ -22,6 +22,9 @@ public class CsvEscritorPadrao implements CsvEscritor {
+     if (valor == null) {
+       return "";
+     }
++    if (!valor.isEmpty() && "=+-@".indexOf(valor.charAt(0)) >= 0) {
++      valor = "'" + valor;
++    }
+     if (valor.indexOf('"') >= 0
+         || valor.indexOf(',') >= 0
+         || valor.indexOf('\n') >= 0

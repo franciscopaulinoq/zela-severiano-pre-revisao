@@ -1,0 +1,77 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/ContaService.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/ContaService.java
+index 58897a1..dc6dfb4 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/ContaService.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/ContaService.java
+@@ -47,7 +47,7 @@ public class ContaService {
+         tokenService.gerarToken(usuario), tokenService.gerarTokenDeRenovacao(usuario));
+   }
+ 
+-  @Transactional(readOnly = true)
++  @Transactional
+   public String renovarSessao(String tokenRenovacao) {
+     TokenRenovacaoPayload payload =
+         tokenService
+@@ -62,8 +62,16 @@ public class ContaService {
+     if (usuario.getVersaoTokens() != payload.versaoTokens()) {
+       throw new TokenInvalidoException("Token de renovação inválido ou expirado.");
+     }
++    Usuario usuarioBloqueado =
++        usuarioRepository
++            .findByIdParaAtualizacao(payload.usuarioId())
++            .orElseThrow(
++                () -> new TokenInvalidoException("Token de renovação inválido ou expirado."));
++    if (usuarioBloqueado.getVersaoTokens() != payload.versaoTokens()) {
++      throw new TokenInvalidoException("Token de renovação inválido ou expirado.");
++    }
+ 
+-    return tokenService.gerarToken(usuario);
++    return tokenService.gerarToken(usuarioBloqueado);
+   }
+ 
+   @Transactional
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/UsuarioRepositoryImpl.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/UsuarioRepositoryImpl.java
+index e94f108..e5bfbc0 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/UsuarioRepositoryImpl.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/UsuarioRepositoryImpl.java
+@@ -4,6 +4,8 @@ import io.github.franciscopaulinoq.zelaseveriano.domain.model.Usuario;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.repository.UsuarioRepository;
+ import io.github.franciscopaulinoq.zelaseveriano.infrastructure.persistence.entity.UsuarioEntity;
+ import io.github.franciscopaulinoq.zelaseveriano.infrastructure.persistence.mapper.UsuarioMapper;
++import jakarta.persistence.EntityManager;
++import jakarta.persistence.PersistenceContext;
+ import java.util.Optional;
+ import java.util.UUID;
+ import lombok.RequiredArgsConstructor;
+@@ -15,6 +17,8 @@ public class UsuarioRepositoryImpl implements UsuarioRepository {
+   private final JpaUsuarioRepository jpaRepository;
+   private final UsuarioMapper mapper;
+ 
++  @PersistenceContext private EntityManager entityManager;
++
+   @Override
+   public Usuario save(Usuario usuario) {
+     UsuarioEntity entity = mapper.map(usuario);
+@@ -29,7 +33,9 @@ public class UsuarioRepositoryImpl implements UsuarioRepository {
+ 
+   @Override
+   public Optional<Usuario> findByIdParaAtualizacao(UUID usuarioId) {
+-    return jpaRepository.findByIdParaAtualizacao(usuarioId).map(mapper::map);
++    Optional<UsuarioEntity> entity = jpaRepository.findByIdParaAtualizacao(usuarioId);
++    entity.ifPresent(entityManager::refresh);
++    return entity.map(mapper::map);
+   }
+ 
+   @Override
+diff --git a/src/test/java/io/github/franciscopaulinoq/zelaseveriano/application/service/ContaServiceTest.java b/src/test/java/io/github/franciscopaulinoq/zelaseveriano/application/service/ContaServiceTest.java
+index 2716164..476a50e 100644
+--- a/src/test/java/io/github/franciscopaulinoq/zelaseveriano/application/service/ContaServiceTest.java
++++ b/src/test/java/io/github/franciscopaulinoq/zelaseveriano/application/service/ContaServiceTest.java
+@@ -142,6 +142,8 @@ class ContaServiceTest {
+     when(tokenService.validarTokenDeRenovacao("refresh"))
+         .thenReturn(Optional.of(new TokenRenovacaoPayload(usuario.getId(), 0)));
+     when(usuarioRepository.findById(usuario.getId())).thenReturn(Optional.of(usuario));
++    when(usuarioRepository.findByIdParaAtualizacao(usuario.getId()))
++        .thenReturn(Optional.of(usuario));
+     when(tokenService.gerarToken(usuario)).thenReturn("novo-token");
+ 
+     assertThat(contaService.renovarSessao("refresh")).isEqualTo("novo-token");

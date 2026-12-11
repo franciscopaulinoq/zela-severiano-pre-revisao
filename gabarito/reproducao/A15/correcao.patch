@@ -1,0 +1,56 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RecuperacaoSenhaService.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RecuperacaoSenhaService.java
+index 44bbd62..58de125 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RecuperacaoSenhaService.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RecuperacaoSenhaService.java
+@@ -11,10 +11,14 @@ import io.github.franciscopaulinoq.zelaseveriano.domain.repository.RecuperacaoSe
+ import io.github.franciscopaulinoq.zelaseveriano.domain.repository.UsuarioRepository;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.security.PasswordHasher;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.security.RecuperacaoSenhaEmailGateway;
++import java.nio.charset.StandardCharsets;
++import java.security.MessageDigest;
++import java.security.NoSuchAlgorithmException;
+ import java.security.SecureRandom;
+ import java.time.Clock;
+ import java.time.Duration;
+ import java.time.OffsetDateTime;
++import java.util.HexFormat;
+ import java.util.UUID;
+ import lombok.extern.slf4j.Slf4j;
+ import org.springframework.beans.factory.annotation.Value;
+@@ -67,7 +71,8 @@ public class RecuperacaoSenhaService {
+     Usuario usuario = usuarioRepository.findByCpf(dados.getCpf()).orElseThrow(this::codigoInvalido);
+     RecuperacaoSenha recuperacao =
+         recuperacaoRepository
+-            .findAtivaPorUsuarioIdECodigoParaAtualizacao(usuario.getId(), dados.getCodigo())
++            .findAtivaPorUsuarioIdECodigoParaAtualizacao(
++                usuario.getId(), hashCodigo(dados.getCodigo()))
+             .orElseThrow(this::codigoInvalido);
+     OffsetDateTime agora = OffsetDateTime.now(clock);
+     if (recuperacao.expirado(agora)) {
+@@ -96,7 +101,7 @@ public class RecuperacaoSenhaService {
+         RecuperacaoSenha.builder()
+             .id(UUID.randomUUID())
+             .usuarioId(usuario.getId())
+-            .codigo(codigo)
++            .codigo(hashCodigo(codigo))
+             .expiraEm(agora.plus(validade))
+             .criadoEm(agora)
+             .build());
+@@ -121,6 +126,17 @@ public class RecuperacaoSenhaService {
+         });
+   }
+ 
++  private String hashCodigo(String codigo) {
++    try {
++      byte[] digest =
++          MessageDigest.getInstance("SHA-256")
++              .digest(("recuperacao-senha:" + codigo).getBytes(StandardCharsets.UTF_8));
++      return HexFormat.of().formatHex(digest);
++    } catch (NoSuchAlgorithmException exception) {
++      throw new IllegalStateException("Algoritmo SHA-256 indisponível.", exception);
++    }
++  }
++
+   private IllegalArgumentException codigoInvalido() {
+     return new IllegalArgumentException("Código de recuperação inválido ou expirado.");
+   }

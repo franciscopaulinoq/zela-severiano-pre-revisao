@@ -1,0 +1,11 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/model/Perfil.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/model/Perfil.java
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/model/Perfil.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/model/Perfil.java
+@@ -27,6 +27,6 @@ public class Perfil {
+   }
+ 
+   private String normalizarTexto(String texto) {
+-    return texto.trim();
++    return texto.strip();
+   }
+ }

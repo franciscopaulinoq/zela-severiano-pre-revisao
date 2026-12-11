@@ -1,0 +1,39 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/security/LoginAuditService.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/security/LoginAuditService.java
+index 8ce2fcb..9509d94 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/security/LoginAuditService.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/security/LoginAuditService.java
+@@ -18,11 +18,11 @@ public class LoginAuditService {
+     try {
+       JsonNode json = objectMapper.readTree(corpo);
+       if (json == null) {
+-        return new TentativaLogin(null, null);
++        return new TentativaLogin(null);
+       }
+-      return new TentativaLogin(texto(json, "cpf"), texto(json, "senha"));
++      return new TentativaLogin(texto(json, "cpf"));
+     } catch (RuntimeException exception) {
+-      return new TentativaLogin(null, null);
++      return new TentativaLogin(null);
+     }
+   }
+ 
+@@ -38,12 +38,6 @@ public class LoginAuditService {
+         Instant.now(),
+         cpf,
+         motivo);
+-    log.debug(
+-        "evento=auditoria_login_detalhe momento={} cpf={} motivo={} senha={}",
+-        Instant.now(),
+-        cpf,
+-        motivo,
+-        tentativa.senha());
+   }
+ 
+   private String texto(JsonNode json, String campo) {
+@@ -59,5 +53,5 @@ public class LoginAuditService {
+     return digitos.length() == 11 ? "***.***." + digitos.substring(6, 9) + "-**" : "invalido";
+   }
+ 
+-  public record TentativaLogin(String cpf, String senha) {}
++  public record TentativaLogin(String cpf) {}
+ }

@@ -1,0 +1,148 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/AvisoService.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/AvisoService.java
+index 7b59e46..052dd84 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/AvisoService.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/AvisoService.java
+@@ -54,13 +54,7 @@ public class AvisoService {
+       return;
+     }
+ 
+-    OffsetDateTime momento = OffsetDateTime.now();
+-    for (AvisoLeitura leitura :
+-        avisoRepository.findAllByPerfilIdAndAvisoIdIn(perfil.getId(), ids)) {
+-      if (leitura.lidaEm() == null) {
+-        avisoRepository.save(leitura.marcarComoLida(momento));
+-      }
+-    }
++    avisoRepository.marcarComoLidas(perfil.getId(), ids, OffsetDateTime.now());
+   }
+ 
+   private Perfil obterPerfil(UUID usuarioId) {
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/model/AvisoLeitura.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/model/AvisoLeitura.java
+index 09433d3..d47c568 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/model/AvisoLeitura.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/model/AvisoLeitura.java
+@@ -2,8 +2,4 @@ package io.github.franciscopaulinoq.zelaseveriano.domain.model;
+ 
+ import java.time.OffsetDateTime;
+ 
+-public record AvisoLeitura(Long id, Aviso aviso, Perfil perfil, OffsetDateTime lidaEm) {
+-  public AvisoLeitura marcarComoLida(OffsetDateTime momento) {
+-    return lidaEm == null ? new AvisoLeitura(id, aviso, perfil, momento) : this;
+-  }
+-}
++public record AvisoLeitura(Long id, Aviso aviso, Perfil perfil, OffsetDateTime lidaEm) {}
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/AvisoRepository.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/AvisoRepository.java
+index dcb0ce2..6ab6f03 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/AvisoRepository.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/AvisoRepository.java
+@@ -2,6 +2,7 @@ package io.github.franciscopaulinoq.zelaseveriano.domain.repository;
+ 
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.Aviso;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.AvisoLeitura;
++import java.time.OffsetDateTime;
+ import java.util.Collection;
+ import java.util.List;
+ import java.util.UUID;
+@@ -9,11 +10,9 @@ import java.util.UUID;
+ public interface AvisoRepository {
+   Aviso save(Aviso aviso);
+ 
+-  void save(AvisoLeitura leitura);
+-
+   void saveAll(List<AvisoLeitura> leituras);
+ 
+   List<AvisoLeitura> findAllByPerfilId(UUID perfilId);
+ 
+-  List<AvisoLeitura> findAllByPerfilIdAndAvisoIdIn(UUID perfilId, Collection<Long> avisoIds);
++  int marcarComoLidas(UUID perfilId, Collection<Long> avisoIds, OffsetDateTime momento);
+ }
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/mapper/AvisoLeituraMapper.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/mapper/AvisoLeituraMapper.java
+index f92e09a..0e797df 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/mapper/AvisoLeituraMapper.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/mapper/AvisoLeituraMapper.java
+@@ -3,7 +3,6 @@ package io.github.franciscopaulinoq.zelaseveriano.infrastructure.persistence.map
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.AvisoLeitura;
+ import io.github.franciscopaulinoq.zelaseveriano.infrastructure.persistence.entity.AvisoLeituraEntity;
+ import org.mapstruct.Mapper;
+-import org.mapstruct.Mapping;
+ 
+ @Mapper(
+     componentModel = "spring",
+@@ -11,6 +10,5 @@ import org.mapstruct.Mapping;
+ public interface AvisoLeituraMapper {
+   AvisoLeituraEntity map(AvisoLeitura leitura);
+ 
+-  @Mapping(target = "marcarComoLida", ignore = true)
+   AvisoLeitura map(AvisoLeituraEntity leituraEntity);
+ }
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/AvisoRepositoryImpl.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/AvisoRepositoryImpl.java
+index 0a86629..90c9f87 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/AvisoRepositoryImpl.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/AvisoRepositoryImpl.java
+@@ -6,6 +6,7 @@ import io.github.franciscopaulinoq.zelaseveriano.domain.repository.AvisoReposito
+ import io.github.franciscopaulinoq.zelaseveriano.infrastructure.persistence.entity.AvisoEntity;
+ import io.github.franciscopaulinoq.zelaseveriano.infrastructure.persistence.mapper.AvisoLeituraMapper;
+ import io.github.franciscopaulinoq.zelaseveriano.infrastructure.persistence.mapper.AvisoMapper;
++import java.time.OffsetDateTime;
+ import java.util.Collection;
+ import java.util.List;
+ import java.util.UUID;
+@@ -26,11 +27,6 @@ public class AvisoRepositoryImpl implements AvisoRepository {
+     return mapper.map(salvo);
+   }
+ 
+-  @Override
+-  public void save(AvisoLeitura leitura) {
+-    jpaLeituraRepository.save(leituraMapper.map(leitura));
+-  }
+-
+   @Override
+   public void saveAll(List<AvisoLeitura> leituras) {
+     jpaLeituraRepository.saveAll(leituras.stream().map(leituraMapper::map).toList());
+@@ -44,10 +40,7 @@ public class AvisoRepositoryImpl implements AvisoRepository {
+   }
+ 
+   @Override
+-  public List<AvisoLeitura> findAllByPerfilIdAndAvisoIdIn(
+-      UUID perfilId, Collection<Long> avisoIds) {
+-    return jpaLeituraRepository.findAllByPerfilIdAndAvisoIdIn(perfilId, avisoIds).stream()
+-        .map(leituraMapper::map)
+-        .toList();
++  public int marcarComoLidas(UUID perfilId, Collection<Long> avisoIds, OffsetDateTime momento) {
++    return jpaLeituraRepository.marcarComoLidas(perfilId, avisoIds, momento);
+   }
+ }
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/JpaAvisoLeituraRepository.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/JpaAvisoLeituraRepository.java
+index 57afd5e..5d70669 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/JpaAvisoLeituraRepository.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/JpaAvisoLeituraRepository.java
+@@ -1,16 +1,27 @@
+ package io.github.franciscopaulinoq.zelaseveriano.infrastructure.persistence.repository;
+ 
+ import io.github.franciscopaulinoq.zelaseveriano.infrastructure.persistence.entity.AvisoLeituraEntity;
++import java.time.OffsetDateTime;
+ import java.util.Collection;
+ import java.util.List;
+ import java.util.UUID;
+ import org.springframework.data.jpa.repository.EntityGraph;
+ import org.springframework.data.jpa.repository.JpaRepository;
++import org.springframework.data.jpa.repository.Modifying;
++import org.springframework.data.jpa.repository.Query;
+ 
+ public interface JpaAvisoLeituraRepository extends JpaRepository<AvisoLeituraEntity, Long> {
+   @EntityGraph(attributePaths = {"aviso", "perfil", "perfil.usuario"})
+   List<AvisoLeituraEntity> findAllByPerfilIdOrderByAvisoCriadoEmDesc(UUID perfilId);
+ 
+-  @EntityGraph(attributePaths = {"aviso", "perfil", "perfil.usuario"})
+-  List<AvisoLeituraEntity> findAllByPerfilIdAndAvisoIdIn(UUID perfilId, Collection<Long> avisoIds);
++  @Modifying
++  @Query(
++      """
++      UPDATE AvisoLeituraEntity leitura
++      SET leitura.lidaEm = :momento
++      WHERE leitura.perfil.id = :perfilId
++        AND leitura.aviso.id IN :avisoIds
++        AND leitura.lidaEm IS NULL
++      """)
++  int marcarComoLidas(UUID perfilId, Collection<Long> avisoIds, OffsetDateTime momento);
+ }

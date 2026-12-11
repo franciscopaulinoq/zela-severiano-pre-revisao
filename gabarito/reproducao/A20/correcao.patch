@@ -1,0 +1,80 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/integration/WebhookDestinationValidatorImpl.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/integration/WebhookDestinationValidatorImpl.java
+index 1a3ec3e..f89290f 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/integration/WebhookDestinationValidatorImpl.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/integration/WebhookDestinationValidatorImpl.java
+@@ -1,7 +1,10 @@
+ package io.github.franciscopaulinoq.zelaseveriano.infrastructure.integration;
+ 
+ import io.github.franciscopaulinoq.zelaseveriano.domain.integration.WebhookDestinationValidator;
++import java.net.InetAddress;
+ import java.net.URI;
++import java.net.UnknownHostException;
++import java.util.Arrays;
+ import org.springframework.stereotype.Component;
+ 
+ @Component
+@@ -17,8 +20,63 @@ public class WebhookDestinationValidatorImpl implements WebhookDestinationValida
+           || uri.getUserInfo() != null) {
+         throw new IllegalArgumentException("URL do webhook inválida.");
+       }
+-    } catch (IllegalArgumentException exception) {
++      for (InetAddress endereco : InetAddress.getAllByName(uri.getHost())) {
++        if (!enderecoPublico(endereco)) {
++          throw new IllegalArgumentException("URL do webhook inválida.");
++        }
++      }
++    } catch (UnknownHostException | IllegalArgumentException exception) {
+       throw new IllegalArgumentException("URL do webhook inválida.", exception);
+     }
+   }
++
++  private boolean enderecoPublico(InetAddress endereco) {
++    if (endereco.isAnyLocalAddress()
++        || endereco.isLoopbackAddress()
++        || endereco.isLinkLocalAddress()
++        || endereco.isSiteLocalAddress()
++        || endereco.isMulticastAddress()) {
++      return false;
++    }
++    byte[] bytes = endereco.getAddress();
++    if (bytes.length == 4) {
++      return ipv4Publico(bytes);
++    }
++    if (bytes.length != 16) {
++      return false;
++    }
++    if ((bytes[0] & 0xFE) == 0xFC
++        || (bytes[0] == 0x20 && bytes[1] == 0x01 && bytes[2] == 0x0D && bytes[3] == (byte) 0xB8)) {
++      return false;
++    }
++    for (int indice = 0; indice < 10; indice++) {
++      if (bytes[indice] != 0) {
++        return true;
++      }
++    }
++    return bytes[10] == (byte) 0xFF
++        && bytes[11] == (byte) 0xFF
++        && ipv4Publico(Arrays.copyOfRange(bytes, 12, 16));
++  }
++
++  private boolean ipv4Publico(byte[] bytes) {
++    int primeiro = Byte.toUnsignedInt(bytes[0]);
++    int segundo = Byte.toUnsignedInt(bytes[1]);
++    int terceiro = Byte.toUnsignedInt(bytes[2]);
++    if (primeiro == 0
++        || primeiro == 127
++        || primeiro >= 224
++        || primeiro == 10
++        || (primeiro == 100 && segundo >= 64 && segundo <= 127)
++        || (primeiro == 169 && segundo == 254)
++        || (primeiro == 172 && segundo >= 16 && segundo <= 31)
++        || (primeiro == 192 && segundo == 168)
++        || (primeiro == 192 && segundo == 0 && (terceiro == 0 || terceiro == 2))
++        || (primeiro == 198 && (segundo == 18 || segundo == 19))
++        || (primeiro == 198 && segundo == 51 && terceiro == 100)
++        || (primeiro == 203 && segundo == 0 && terceiro == 113)) {
++      return false;
++    }
++    return true;
++  }
+ }

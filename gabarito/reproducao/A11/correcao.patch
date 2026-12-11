@@ -1,0 +1,59 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/adapter/rest/controller/GestaoPerfilController.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/adapter/rest/controller/GestaoPerfilController.java
+index f1aed53..21c253d 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/adapter/rest/controller/GestaoPerfilController.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/adapter/rest/controller/GestaoPerfilController.java
+@@ -1,6 +1,6 @@
+ package io.github.franciscopaulinoq.zelaseveriano.adapter.rest.controller;
+ 
+-import io.github.franciscopaulinoq.zelaseveriano.application.dto.PerfilMeDTO;
++import io.github.franciscopaulinoq.zelaseveriano.application.dto.ContatoCidadaoDTO;
+ import io.github.franciscopaulinoq.zelaseveriano.application.service.PerfilService;
+ import java.util.UUID;
+ import lombok.RequiredArgsConstructor;
+@@ -18,7 +18,7 @@ public class GestaoPerfilController {
+   private final PerfilService perfilService;
+ 
+   @GetMapping("/{id}/contato")
+-  public ResponseEntity<PerfilMeDTO> obterContato(@PathVariable("id") UUID perfilId) {
++  public ResponseEntity<ContatoCidadaoDTO> obterContato(@PathVariable("id") UUID perfilId) {
+     return ResponseEntity.ok(perfilService.obterContatoCidadao(perfilId));
+   }
+ }
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/dto/ContatoCidadaoDTO.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/dto/ContatoCidadaoDTO.java
+new file mode 100644
+index 0000000..1ccd96a
+--- /dev/null
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/dto/ContatoCidadaoDTO.java
+@@ -0,0 +1,5 @@
++package io.github.franciscopaulinoq.zelaseveriano.application.dto;
++
++import java.util.UUID;
++
++public record ContatoCidadaoDTO(UUID id, String nomeCompleto, String email) {}
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/PerfilService.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/PerfilService.java
+index e896372..de32e5c 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/PerfilService.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/PerfilService.java
+@@ -1,6 +1,7 @@
+ package io.github.franciscopaulinoq.zelaseveriano.application.service;
+ 
+ import io.github.franciscopaulinoq.zelaseveriano.application.dto.AtualizarPerfilDTO;
++import io.github.franciscopaulinoq.zelaseveriano.application.dto.ContatoCidadaoDTO;
+ import io.github.franciscopaulinoq.zelaseveriano.application.dto.PerfilMeDTO;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.exception.RecursoNaoEncontradoException;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.Perfil;
+@@ -22,12 +23,12 @@ public class PerfilService {
+   }
+ 
+   @Transactional(readOnly = true)
+-  public PerfilMeDTO obterContatoCidadao(UUID perfilId) {
++  public ContatoCidadaoDTO obterContatoCidadao(UUID perfilId) {
+     Perfil perfil =
+         perfilRepository
+             .findById(perfilId)
+             .orElseThrow(() -> new RecursoNaoEncontradoException("Perfil não encontrado."));
+-    return toPerfilMeDTO(perfil);
++    return new ContatoCidadaoDTO(perfil.getId(), perfil.getNomeCompleto(), perfil.getEmail());
+   }
+ 
+   @Transactional

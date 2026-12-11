@@ -1,0 +1,115 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/VistoriaService.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/VistoriaService.java
+index 63637cd..3fb0019 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/VistoriaService.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/VistoriaService.java
+@@ -28,6 +28,7 @@ public class VistoriaService {
+     if (!relatoRepository.existsById(relatoId)) {
+       throw new RecursoNaoEncontradoException("Relato não encontrado.");
+     }
++    vistoriaRepository.bloquearGestor(gestorId);
+     if (vistoriaRepository.existeConflito(gestorId, dados.inicio(), dados.fim())) {
+       throw new ConflitoVistoriaException();
+     }
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/VistoriaRepository.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/VistoriaRepository.java
+index 48f8342..4fb3bcd 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/VistoriaRepository.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/VistoriaRepository.java
+@@ -11,6 +11,8 @@ public interface VistoriaRepository {
+ 
+   Optional<Vistoria> findById(Long vistoriaId);
+ 
++  void bloquearGestor(UUID gestorId);
++
+   boolean existeConflito(UUID gestorId, OffsetDateTime inicio, OffsetDateTime fim);
+ 
+   List<Vistoria> findAllByRelatoIdOrderByInicio(Long relatoId);
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/JpaVistoriaRepository.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/JpaVistoriaRepository.java
+index 7e6ab6e..8957ba8 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/JpaVistoriaRepository.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/JpaVistoriaRepository.java
+@@ -6,8 +6,12 @@ import java.time.OffsetDateTime;
+ import java.util.List;
+ import java.util.UUID;
+ import org.springframework.data.jpa.repository.JpaRepository;
++import org.springframework.data.jpa.repository.Query;
+ 
+ public interface JpaVistoriaRepository extends JpaRepository<VistoriaEntity, Long> {
++  @Query(value = "SELECT id FROM usuarios WHERE id = :gestorId FOR UPDATE", nativeQuery = true)
++  UUID bloquearGestor(UUID gestorId);
++
+   boolean existsByGestorIdAndStatusAndInicioLessThanAndFimGreaterThan(
+       UUID gestorId, StatusVistoria status, OffsetDateTime fim, OffsetDateTime inicio);
+ 
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/VistoriaRepositoryImpl.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/VistoriaRepositoryImpl.java
+index 74bd916..6340cde 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/VistoriaRepositoryImpl.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/VistoriaRepositoryImpl.java
+@@ -1,5 +1,6 @@
+ package io.github.franciscopaulinoq.zelaseveriano.infrastructure.persistence.repository;
+ 
++import io.github.franciscopaulinoq.zelaseveriano.domain.exception.ConflitoVistoriaException;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.Vistoria;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.enums.StatusVistoria;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.repository.VistoriaRepository;
+@@ -9,6 +10,8 @@ import java.util.List;
+ import java.util.Optional;
+ import java.util.UUID;
+ import lombok.RequiredArgsConstructor;
++import org.hibernate.exception.ConstraintViolationException;
++import org.springframework.dao.DataIntegrityViolationException;
+ import org.springframework.stereotype.Repository;
+ 
+ @Repository
+@@ -19,7 +22,24 @@ public class VistoriaRepositoryImpl implements VistoriaRepository {
+ 
+   @Override
+   public Vistoria save(Vistoria vistoria) {
+-    return mapper.map(jpaRepository.saveAndFlush(mapper.map(vistoria)));
++    try {
++      return mapper.map(jpaRepository.saveAndFlush(mapper.map(vistoria)));
++    } catch (DataIntegrityViolationException ex) {
++      if (violouSobreposicao(ex)) {
++        throw new ConflitoVistoriaException();
++      }
++      throw ex;
++    }
++  }
++
++  private boolean violouSobreposicao(DataIntegrityViolationException ex) {
++    for (Throwable causa = ex; causa != null; causa = causa.getCause()) {
++      if (causa instanceof ConstraintViolationException violacao
++          && "vistorias_sem_sobreposicao".equals(violacao.getConstraintName())) {
++        return true;
++      }
++    }
++    return false;
+   }
+ 
+   @Override
+@@ -27,6 +47,11 @@ public class VistoriaRepositoryImpl implements VistoriaRepository {
+     return jpaRepository.findById(vistoriaId).map(mapper::map);
+   }
+ 
++  @Override
++  public void bloquearGestor(UUID gestorId) {
++    jpaRepository.bloquearGestor(gestorId);
++  }
++
+   @Override
+   public boolean existeConflito(UUID gestorId, OffsetDateTime inicio, OffsetDateTime fim) {
+     return jpaRepository.existsByGestorIdAndStatusAndInicioLessThanAndFimGreaterThan(
+diff --git a/src/main/resources/db/migration/V15__create_vistorias.sql b/src/main/resources/db/migration/V15__create_vistorias.sql
+index 40e4010..57c2b31 100644
+--- a/src/main/resources/db/migration/V15__create_vistorias.sql
++++ b/src/main/resources/db/migration/V15__create_vistorias.sql
+@@ -12,3 +12,10 @@ CREATE TABLE vistorias (
+ 
+ CREATE INDEX idx_vistorias_relato ON vistorias (relato_id, inicio);
+ CREATE INDEX idx_vistorias_gestor_agenda ON vistorias (gestor_id, inicio, fim) WHERE status = 'ATIVA';
++
++CREATE EXTENSION IF NOT EXISTS btree_gist;
++
++ALTER TABLE vistorias ADD CONSTRAINT vistorias_sem_sobreposicao EXCLUDE USING gist (
++    gestor_id WITH =,
++    tstzrange(inicio, fim, '[)') WITH &&
++) WHERE (status = 'ATIVA');

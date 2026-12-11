@@ -1,0 +1,90 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/security/LoginAttemptService.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/security/LoginAttemptService.java
+index e078221..56e9b1c 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/security/LoginAttemptService.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/security/LoginAttemptService.java
+@@ -1,7 +1,6 @@
+ package io.github.franciscopaulinoq.zelaseveriano.infrastructure.security;
+ 
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.Cpf;
+-import io.github.franciscopaulinoq.zelaseveriano.domain.repository.UsuarioRepository;
+ import java.time.Clock;
+ import java.time.Duration;
+ import java.time.Instant;
+@@ -20,7 +19,6 @@ public class LoginAttemptService {
+ 
+   private final Map<String, JanelaTentativasLogin> tentativas = new ConcurrentHashMap<>();
+   private final AtomicInteger registrosDesdeLimpeza = new AtomicInteger();
+-  private final UsuarioRepository usuarioRepository;
+   private final Clock clock;
+ 
+   public boolean estaBloqueado(String cpf) {
+@@ -64,6 +62,6 @@ public class LoginAttemptService {
+   }
+ 
+   private boolean cpfElegivel(String cpf) {
+-    return Cpf.isValido(cpf) && usuarioRepository.findByCpf(cpf).isPresent();
++    return Cpf.isValido(cpf);
+   }
+ }
+diff --git a/src/test/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/security/LoginAttemptServiceTest.java b/src/test/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/security/LoginAttemptServiceTest.java
+index 981d8fb..d342cc7 100644
+--- a/src/test/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/security/LoginAttemptServiceTest.java
++++ b/src/test/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/security/LoginAttemptServiceTest.java
+@@ -1,43 +1,26 @@
+ package io.github.franciscopaulinoq.zelaseveriano.infrastructure.security;
+ 
+ import static org.assertj.core.api.Assertions.assertThat;
+-import static org.mockito.Mockito.lenient;
+-import static org.mockito.Mockito.never;
+-import static org.mockito.Mockito.verify;
+ 
+-import io.github.franciscopaulinoq.zelaseveriano.domain.model.Usuario;
+-import io.github.franciscopaulinoq.zelaseveriano.domain.repository.UsuarioRepository;
+ import java.time.Clock;
+ import java.time.Duration;
+ import java.time.Instant;
+ import java.time.ZoneId;
+ import java.time.ZoneOffset;
+-import java.util.Optional;
+ import org.junit.jupiter.api.BeforeEach;
+ import org.junit.jupiter.api.Test;
+-import org.junit.jupiter.api.extension.ExtendWith;
+-import org.mockito.Mock;
+-import org.mockito.junit.jupiter.MockitoExtension;
+ 
+-@ExtendWith(MockitoExtension.class)
+ class LoginAttemptServiceTest {
+   private static final String CPF = "52998224725";
+   private static final String OUTRO_CPF = "11144477735";
+ 
+-  @Mock private UsuarioRepository usuarioRepository;
+   private RelogioMutavel clock;
+   private LoginAttemptService service;
+ 
+   @BeforeEach
+   void setUp() {
+     clock = new RelogioMutavel(Instant.parse("2026-01-10T12:00:00Z"));
+-    service = new LoginAttemptService(usuarioRepository, clock);
+-    lenient()
+-        .when(usuarioRepository.findByCpf(CPF))
+-        .thenReturn(Optional.of(Usuario.builder().cpf(CPF).build()));
+-    lenient()
+-        .when(usuarioRepository.findByCpf(OUTRO_CPF))
+-        .thenReturn(Optional.of(Usuario.builder().cpf(OUTRO_CPF).build()));
++    service = new LoginAttemptService(clock);
+   }
+ 
+   @Test
+@@ -80,11 +63,10 @@ class LoginAttemptServiceTest {
+   }
+ 
+   @Test
+-  void cpfInvalidoNaoConsultaNemContaTentativa() {
++  void cpfInvalidoNaoContaTentativa() {
+     service.registrarFalha("123");
+ 
+     assertThat(service.estaBloqueado("123")).isFalse();
+-    verify(usuarioRepository, never()).findByCpf("123");
+   }
+ 
+   private void repetirFalhas(String cpf, int quantidade) {

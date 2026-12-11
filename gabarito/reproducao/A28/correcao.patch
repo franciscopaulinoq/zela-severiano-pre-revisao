@@ -1,0 +1,13 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/JpaRelatoDetalheRepository.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/JpaRelatoDetalheRepository.java
+index cb7a1ef..9034bed 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/JpaRelatoDetalheRepository.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/JpaRelatoDetalheRepository.java
+@@ -11,8 +11,6 @@ public interface JpaRelatoDetalheRepository extends JpaRepository<RelatoEntity,
+           """
+           SELECT r.*
+           FROM relatos r
+-          LEFT JOIN relato_fotos_complementares f ON f.relato_id = r.id
+-          LEFT JOIN comentarios_relato c ON c.relato_id = r.id
+           WHERE r.id = :relatoId
+           """,
+       nativeQuery = true)

@@ -1,0 +1,10 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java
+@@ -168,5 +168,6 @@ public class RelatoService {
+   }
+ 
++  @Transactional
+   public void reclassificar(ReclassificacaoRelatosDTO dados) {
+     Categoria categoria =
+         categoriaRepository

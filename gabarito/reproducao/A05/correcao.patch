@@ -1,0 +1,12 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java
+@@ -240,7 +240,8 @@ public class RelatoService {
+             .findByPerfilIdAndIdParaAtualizacao(perfil.getId(), relatoId)
+             .orElseThrow(() ->
+                 new RecursoNaoEncontradoException(
+                     "Relato não encontrado ou não pertence a este usuário."));
++    validarLimiteDePendentes(perfil, "reabrir este relato");
+     StatusRelato statusAnterior = relato.getStatus();
+     relato.reabrir();
+ 

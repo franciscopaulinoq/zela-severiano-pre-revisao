@@ -1,0 +1,24 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java
+index fa4af82..765f057 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java
+@@ -139,13 +139,15 @@ public class RelatoService {
+   }
+ 
+   public ArquivoArmazenado baixarFoto(UUID usuarioId, Long relatoId) {
+-    perfilRepository
+-        .findByUsuarioId(usuarioId)
+-        .orElseThrow(() -> new RecursoNaoEncontradoException("Perfil do usuário não encontrado."));
++    Perfil perfil =
++        perfilRepository
++            .findByUsuarioId(usuarioId)
++            .orElseThrow(
++                () -> new RecursoNaoEncontradoException("Perfil do usuário não encontrado."));
+ 
+     Relato relato =
+         relatoRepository
+-            .findById(relatoId)
++            .findByPerfilIdAndId(perfil.getId(), relatoId)
+             .orElseThrow(() -> new RecursoNaoEncontradoException("Relato não encontrado."));
+     if (relato.getUrlFoto() == null || relato.getUrlFoto().isBlank()) {
+       throw new RecursoNaoEncontradoException("Foto não encontrada.");

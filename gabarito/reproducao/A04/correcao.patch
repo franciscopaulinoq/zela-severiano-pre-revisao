@@ -1,0 +1,12 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/RelatoSpecifications.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/RelatoSpecifications.java
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/RelatoSpecifications.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/RelatoSpecifications.java
+@@ -24,7 +24,7 @@ final class RelatoSpecifications {
+         condicoes =
+             cb.and(condicoes, cb.equal(root.get("categoria").get("id"), filtro.categoriaId()));
+       }
+-      ZoneId zona = ZoneId.systemDefault();
++      ZoneId zona = ZoneId.of("America/Fortaleza");
+       if (filtro.dataInicial() != null) {
+         var inicio = filtro.dataInicial().atStartOfDay(zona).toOffsetDateTime();
+         condicoes = cb.and(condicoes, cb.greaterThanOrEqualTo(root.get("criadoEm"), inicio));

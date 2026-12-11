@@ -1,0 +1,248 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/adapter/rest/controller/GestaoAuditoriaController.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/adapter/rest/controller/GestaoAuditoriaController.java
+index c3717f3..96c6cd7 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/adapter/rest/controller/GestaoAuditoriaController.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/adapter/rest/controller/GestaoAuditoriaController.java
+@@ -3,9 +3,11 @@ package io.github.franciscopaulinoq.zelaseveriano.adapter.rest.controller;
+ import io.github.franciscopaulinoq.zelaseveriano.application.dto.AuditoriaGestaoDTO;
+ import io.github.franciscopaulinoq.zelaseveriano.application.service.AuditoriaGestaoService;
+ import io.swagger.v3.oas.annotations.Parameter;
+-import java.util.List;
+ import java.util.UUID;
+ import lombok.RequiredArgsConstructor;
++import org.springframework.data.domain.Page;
++import org.springframework.data.domain.Pageable;
++import org.springframework.data.web.PageableDefault;
+ import org.springframework.http.ResponseEntity;
+ import org.springframework.web.bind.annotation.GetMapping;
+ import org.springframework.web.bind.annotation.RequestMapping;
+@@ -19,12 +21,13 @@ public class GestaoAuditoriaController {
+   private final AuditoriaGestaoService auditoriaService;
+ 
+   @GetMapping
+-  public ResponseEntity<List<AuditoriaGestaoDTO>> consultar(
++  public ResponseEntity<Page<AuditoriaGestaoDTO>> consultar(
+       @Parameter(description = "Filtra pelo identificador do gestor")
+           @RequestParam(required = false)
+           UUID gestorId,
+       @Parameter(description = "Filtra pelo método HTTP") @RequestParam(required = false)
+-          String metodo) {
+-    return ResponseEntity.ok(auditoriaService.consultar(gestorId, metodo));
++          String metodo,
++      @Parameter(hidden = true) @PageableDefault(size = 20) Pageable pageable) {
++    return ResponseEntity.ok(auditoriaService.consultar(gestorId, metodo, pageable));
+   }
+ }
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/AuditoriaGestaoService.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/AuditoriaGestaoService.java
+index de58feb..f6ed0d5 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/AuditoriaGestaoService.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/AuditoriaGestaoService.java
+@@ -4,10 +4,11 @@ import io.github.franciscopaulinoq.zelaseveriano.application.dto.AuditoriaGestao
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.AuditoriaGestao;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.repository.AuditoriaGestaoRepository;
+ import java.time.OffsetDateTime;
+-import java.util.List;
+ import java.util.Locale;
+ import java.util.UUID;
+ import lombok.RequiredArgsConstructor;
++import org.springframework.data.domain.Page;
++import org.springframework.data.domain.Pageable;
+ import org.springframework.stereotype.Service;
+ import org.springframework.transaction.annotation.Propagation;
+ import org.springframework.transaction.annotation.Transactional;
+@@ -30,9 +31,9 @@ public class AuditoriaGestaoService {
+   }
+ 
+   @Transactional(readOnly = true)
+-  public List<AuditoriaGestaoDTO> consultar(UUID gestorId, String metodo) {
++  public Page<AuditoriaGestaoDTO> consultar(UUID gestorId, String metodo, Pageable pageable) {
+     String metodoNormalizado = metodo == null ? null : metodo.toUpperCase(Locale.ROOT);
+-    return repository.consultar(gestorId, metodoNormalizado).stream().map(this::toDTO).toList();
++    return repository.consultar(gestorId, metodoNormalizado, pageable).map(this::toDTO);
+   }
+ 
+   private AuditoriaGestaoDTO toDTO(AuditoriaGestao auditoria) {
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/AuditoriaGestaoRepository.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/AuditoriaGestaoRepository.java
+index 9b87498..0442026 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/AuditoriaGestaoRepository.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/AuditoriaGestaoRepository.java
+@@ -1,11 +1,12 @@
+ package io.github.franciscopaulinoq.zelaseveriano.domain.repository;
+ 
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.AuditoriaGestao;
+-import java.util.List;
+ import java.util.UUID;
++import org.springframework.data.domain.Page;
++import org.springframework.data.domain.Pageable;
+ 
+ public interface AuditoriaGestaoRepository {
+   AuditoriaGestao save(AuditoriaGestao auditoria);
+ 
+-  List<AuditoriaGestao> consultar(UUID gestorId, String metodo);
++  Page<AuditoriaGestao> consultar(UUID gestorId, String metodo, Pageable pageable);
+ }
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/AuditoriaGestaoRepositoryImpl.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/AuditoriaGestaoRepositoryImpl.java
+index dbfe8dc..8f499d4 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/AuditoriaGestaoRepositoryImpl.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/AuditoriaGestaoRepositoryImpl.java
+@@ -4,9 +4,11 @@ import io.github.franciscopaulinoq.zelaseveriano.domain.model.AuditoriaGestao;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.repository.AuditoriaGestaoRepository;
+ import io.github.franciscopaulinoq.zelaseveriano.infrastructure.persistence.entity.AuditoriaGestaoEntity;
+ import io.github.franciscopaulinoq.zelaseveriano.infrastructure.persistence.mapper.AuditoriaGestaoMapper;
+-import java.util.List;
+ import java.util.UUID;
+ import lombok.RequiredArgsConstructor;
++import org.springframework.data.domain.Page;
++import org.springframework.data.domain.PageRequest;
++import org.springframework.data.domain.Pageable;
+ import org.springframework.data.domain.Sort;
+ import org.springframework.data.jpa.domain.Specification;
+ import org.springframework.stereotype.Repository;
+@@ -23,7 +25,7 @@ public class AuditoriaGestaoRepositoryImpl implements AuditoriaGestaoRepository
+   }
+ 
+   @Override
+-  public List<AuditoriaGestao> consultar(UUID gestorId, String metodo) {
++  public Page<AuditoriaGestao> consultar(UUID gestorId, String metodo, Pageable pageable) {
+     Specification<AuditoriaGestaoEntity> specification =
+         (root, query, builder) -> {
+           var predicate = builder.conjunction();
+@@ -36,6 +38,8 @@ public class AuditoriaGestaoRepositoryImpl implements AuditoriaGestaoRepository
+           return predicate;
+         };
+     Sort ordenacao = Sort.by(Sort.Order.desc("momento"), Sort.Order.desc("id"));
+-    return jpaRepository.findAll(specification, ordenacao).stream().map(mapper::map).toList();
++    PageRequest pagina =
++        PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), ordenacao);
++    return jpaRepository.findAll(specification, pagina).map(mapper::map);
+   }
+ }
+diff --git a/src/test/java/io/github/franciscopaulinoq/zelaseveriano/adapter/rest/controller/AuditoriaGestaoIntegrationTest.java b/src/test/java/io/github/franciscopaulinoq/zelaseveriano/adapter/rest/controller/AuditoriaGestaoIntegrationTest.java
+index e3c1e45..008a475 100644
+--- a/src/test/java/io/github/franciscopaulinoq/zelaseveriano/adapter/rest/controller/AuditoriaGestaoIntegrationTest.java
++++ b/src/test/java/io/github/franciscopaulinoq/zelaseveriano/adapter/rest/controller/AuditoriaGestaoIntegrationTest.java
+@@ -18,12 +18,16 @@ import org.junit.jupiter.api.BeforeEach;
+ import org.junit.jupiter.api.Test;
+ import org.springframework.beans.factory.annotation.Autowired;
+ import org.springframework.context.annotation.Import;
++import org.springframework.data.domain.PageRequest;
++import org.springframework.data.domain.Pageable;
+ import org.springframework.http.MediaType;
+ import org.springframework.test.web.servlet.MockMvc;
+ 
+ @IntegrationTest
+ @Import(CidadaosDeTeste.class)
+ class AuditoriaGestaoIntegrationTest {
++  private static final Pageable PAGINA = PageRequest.of(0, 50);
++
+   @Autowired private MockMvc mockMvc;
+   @Autowired private AuditoriaGestaoService auditoriaService;
+   @Autowired private CidadaosDeTeste cidadaos;
+@@ -39,12 +43,12 @@ class AuditoriaGestaoIntegrationTest {
+ 
+   @Test
+   void criacaoRegistraGestorMetodoCaminhoMomentoEStatusUmaVez() throws Exception {
+-    int antes = auditoriaService.consultar(null, null).size();
++    long antes = auditoriaService.consultar(null, null, PAGINA).getTotalElements();
+ 
+     criarCategoria("Auditoria sucesso").andExpect(status().isCreated());
+ 
+-    List<AuditoriaGestaoDTO> eventos = auditoriaService.consultar(null, null);
+-    assertThat(eventos).hasSize(antes + 1);
++    List<AuditoriaGestaoDTO> eventos = auditoriaService.consultar(null, null, PAGINA).getContent();
++    assertThat(eventos).hasSize((int) antes + 1);
+     AuditoriaGestaoDTO evento = eventos.getFirst();
+     assertThat(evento.gestorId()).isNotNull();
+     assertThat(evento.metodo()).isEqualTo("POST");
+@@ -57,14 +61,15 @@ class AuditoriaGestaoIntegrationTest {
+   void erroDeValidacaoTambemFicaRegistrado() throws Exception {
+     criarCategoria(" ").andExpect(status().isBadRequest());
+ 
+-    AuditoriaGestaoDTO evento = auditoriaService.consultar(null, "POST").getFirst();
++    AuditoriaGestaoDTO evento =
++        auditoriaService.consultar(null, "POST", PAGINA).getContent().getFirst();
+     assertThat(evento.status()).isEqualTo(400);
+     assertThat(evento.caminho()).isEqualTo("/api/v1/gestao/categorias");
+   }
+ 
+   @Test
+   void consultasGetNaoGeramEventos() throws Exception {
+-    int antes = auditoriaService.consultar(null, null).size();
++    long antes = auditoriaService.consultar(null, null, PAGINA).getTotalElements();
+ 
+     mockMvc
+         .perform(get("/api/v1/gestao/relatos").header("Authorization", bearer(tokenGestor)))
+@@ -73,7 +78,7 @@ class AuditoriaGestaoIntegrationTest {
+         .perform(get("/api/v1/gestao/auditoria").header("Authorization", bearer(tokenGestor)))
+         .andExpect(status().isOk());
+ 
+-    assertThat(auditoriaService.consultar(null, null)).hasSize(antes);
++    assertThat(auditoriaService.consultar(null, null, PAGINA).getTotalElements()).isEqualTo(antes);
+   }
+ 
+   @Test
+@@ -81,7 +86,8 @@ class AuditoriaGestaoIntegrationTest {
+     String corpo =
+         criarCategoria("Auditoria filtros").andReturn().getResponse().getContentAsString();
+     Integer categoriaId = JsonPath.read(corpo, "$.id");
+-    UUID gestorId = auditoriaService.consultar(null, null).getFirst().gestorId();
++    UUID gestorId =
++        auditoriaService.consultar(null, null, PAGINA).getContent().getFirst().gestorId();
+ 
+     mockMvc
+         .perform(
+@@ -99,14 +105,16 @@ class AuditoriaGestaoIntegrationTest {
+                     .param("metodo", "post")
+                     .header("Authorization", bearer(tokenGestor)))
+             .andExpect(status().isOk())
+-            .andExpect(jsonPath("$.length()").value(1))
+-            .andExpect(jsonPath("$[0].metodo").value("POST"))
++            .andExpect(jsonPath("$.content.length()").value(1))
++            .andExpect(jsonPath("$.content[0].metodo").value("POST"))
+             .andReturn()
+             .getResponse()
+             .getContentAsString();
+-    assertThat(JsonPath.<String>read(resposta, "$[0].gestorId")).isEqualTo(gestorId.toString());
++    assertThat(JsonPath.<String>read(resposta, "$.content[0].gestorId"))
++        .isEqualTo(gestorId.toString());
+ 
+-    List<AuditoriaGestaoDTO> doGestor = auditoriaService.consultar(gestorId, null);
++    List<AuditoriaGestaoDTO> doGestor =
++        auditoriaService.consultar(gestorId, null, PAGINA).getContent();
+     assertThat(doGestor).extracting("metodo").containsExactly("PUT", "POST");
+     assertThat(doGestor.getFirst().id()).isGreaterThan(doGestor.get(1).id());
+   }
+diff --git a/src/test/java/io/github/franciscopaulinoq/zelaseveriano/application/service/AuditoriaGestaoServiceTest.java b/src/test/java/io/github/franciscopaulinoq/zelaseveriano/application/service/AuditoriaGestaoServiceTest.java
+index 113e99b..8555b54 100644
+--- a/src/test/java/io/github/franciscopaulinoq/zelaseveriano/application/service/AuditoriaGestaoServiceTest.java
++++ b/src/test/java/io/github/franciscopaulinoq/zelaseveriano/application/service/AuditoriaGestaoServiceTest.java
+@@ -15,9 +15,14 @@ import org.mockito.ArgumentCaptor;
+ import org.mockito.InjectMocks;
+ import org.mockito.Mock;
+ import org.mockito.junit.jupiter.MockitoExtension;
++import org.springframework.data.domain.PageImpl;
++import org.springframework.data.domain.PageRequest;
++import org.springframework.data.domain.Pageable;
+ 
+ @ExtendWith(MockitoExtension.class)
+ class AuditoriaGestaoServiceTest {
++  private static final Pageable PAGINA = PageRequest.of(0, 20);
++
+   @Mock private AuditoriaGestaoRepository repository;
+   @InjectMocks private AuditoriaGestaoService service;
+ 
+@@ -49,11 +54,12 @@ class AuditoriaGestaoServiceTest {
+             .momento(OffsetDateTime.now())
+             .status(400)
+             .build();
+-    when(repository.consultar(gestorId, "POST")).thenReturn(List.of(evento));
++    when(repository.consultar(gestorId, "POST", PAGINA))
++        .thenReturn(new PageImpl<>(List.of(evento), PAGINA, 1));
+ 
+-    var resultado = service.consultar(gestorId, "post");
++    var resultado = service.consultar(gestorId, "post", PAGINA);
+ 
+-    verify(repository).consultar(gestorId, "POST");
++    verify(repository).consultar(gestorId, "POST", PAGINA);
+     assertThat(resultado)
+         .singleElement()
+         .satisfies(dto -> {

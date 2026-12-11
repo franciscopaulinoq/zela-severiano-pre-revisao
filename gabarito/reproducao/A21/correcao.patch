@@ -1,0 +1,182 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java
+index 0c41a22..ce29c72 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java
+@@ -12,15 +12,14 @@ import io.github.franciscopaulinoq.zelaseveriano.application.dto.RelatoRegistroD
+ import io.github.franciscopaulinoq.zelaseveriano.domain.exception.LimiteRelatosPendentesException;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.exception.RecursoNaoEncontradoException;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.Categoria;
+-import io.github.franciscopaulinoq.zelaseveriano.domain.model.Endereco;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.FiltroRelatos;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.HistoricoStatusRelato;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.LimitesDoMunicipio;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.Perfil;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.Relato;
++import io.github.franciscopaulinoq.zelaseveriano.domain.model.RelatoComBairro;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.enums.StatusRelato;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.repository.CategoriaRepository;
+-import io.github.franciscopaulinoq.zelaseveriano.domain.repository.EnderecoRepository;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.repository.HistoricoStatusRelatoRepository;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.repository.PerfilRepository;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.repository.RelatoRepository;
+@@ -49,7 +48,6 @@ public class RelatoService {
+   private final RelatoRepository relatoRepository;
+   private final PerfilRepository perfilRepository;
+   private final CategoriaRepository categoriaRepository;
+-  private final EnderecoRepository enderecoRepository;
+   private final FileStorage fileStorage;
+   private final HistoricoStatusRelatoRepository historicoRepository;
+ 
+@@ -142,7 +140,7 @@ public class RelatoService {
+ 
+   @Transactional(readOnly = true)
+   public Page<RelatoGestaoDTO> listarTodos(FiltroRelatos filtro, Pageable pageable) {
+-    return relatoRepository.findAll(filtro, pageable).map(this::toGestaoDTO);
++    return relatoRepository.findAllComBairro(filtro, pageable).map(this::toGestaoDTO);
+   }
+ 
+   @Transactional(readOnly = true)
+@@ -355,17 +353,13 @@ public class RelatoService {
+         .build();
+   }
+ 
+-  private RelatoGestaoDTO toGestaoDTO(Relato relato) {
+-    String bairro =
+-        enderecoRepository
+-            .findByPerfilId(relato.getPerfil().getId())
+-            .map(Endereco::getBairro)
+-            .orElse(null);
++  private RelatoGestaoDTO toGestaoDTO(RelatoComBairro relatoComBairro) {
++    Relato relato = relatoComBairro.relato();
+ 
+     return RelatoGestaoDTO.builder()
+         .id(relato.getId())
+         .cidadaoNome(relato.getPerfil().getNomeCompleto())
+-        .bairro(bairro)
++        .bairro(relatoComBairro.bairro())
+         .categoriaNome(relato.getCategoria().getNome())
+         .status(relato.getStatus())
+         .descricao(relato.getDescricao())
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/model/RelatoComBairro.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/model/RelatoComBairro.java
+new file mode 100644
+index 0000000..bd86b98
+--- /dev/null
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/model/RelatoComBairro.java
+@@ -0,0 +1,3 @@
++package io.github.franciscopaulinoq.zelaseveriano.domain.model;
++
++public record RelatoComBairro(Relato relato, String bairro) {}
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/RelatoRepository.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/RelatoRepository.java
+index c498010..0e3827d 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/RelatoRepository.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/RelatoRepository.java
+@@ -2,6 +2,7 @@ package io.github.franciscopaulinoq.zelaseveriano.domain.repository;
+ 
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.FiltroRelatos;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.Relato;
++import io.github.franciscopaulinoq.zelaseveriano.domain.model.RelatoComBairro;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.TotalRelatosPorCategoria;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.TotalRelatosPorStatus;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.enums.StatusRelato;
+@@ -26,6 +27,8 @@ public interface RelatoRepository {
+ 
+   Page<Relato> findAll(FiltroRelatos filtro, Pageable pageable);
+ 
++  Page<RelatoComBairro> findAllComBairro(FiltroRelatos filtro, Pageable pageable);
++
+   long countByPerfilIdAndStatus(UUID perfilId, StatusRelato status);
+ 
+   boolean existsByCategoriaId(Integer categoriaId);
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/JpaRelatoRepository.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/JpaRelatoRepository.java
+index 94fb648..4b13329 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/JpaRelatoRepository.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/JpaRelatoRepository.java
+@@ -53,6 +53,30 @@ public interface JpaRelatoRepository
+       """)
+   List<TotalRelatosPorCategoria> contarPorCategoria();
+ 
++  @Query(
++      value =
++          """
++          SELECT new io.github.franciscopaulinoq.zelaseveriano.infrastructure.persistence.repository.RelatoComBairroProjection(
++              r, e.bairro)
++          FROM RelatoEntity r
++          JOIN FETCH r.perfil
++          JOIN FETCH r.perfil.usuario
++          JOIN FETCH r.categoria
++          JOIN EnderecoEntity e ON e.perfil = r.perfil
++          WHERE (:status IS NULL OR r.status = :status)
++            AND (:categoriaId IS NULL OR r.categoria.id = :categoriaId)
++          """,
++      countQuery =
++          """
++          SELECT COUNT(r)
++          FROM RelatoEntity r
++          JOIN EnderecoEntity e ON e.perfil = r.perfil
++          WHERE (:status IS NULL OR r.status = :status)
++            AND (:categoriaId IS NULL OR r.categoria.id = :categoriaId)
++          """)
++  Page<RelatoComBairroProjection> findAllComBairro(
++      StatusRelato status, Integer categoriaId, Pageable pageable);
++
+   @Override
+   @EntityGraph(attributePaths = {"perfil", "categoria"})
+   Page<RelatoEntity> findAll(Specification<RelatoEntity> spec, Pageable pageable);
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/RelatoComBairroProjection.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/RelatoComBairroProjection.java
+new file mode 100644
+index 0000000..f4fd4b4
+--- /dev/null
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/RelatoComBairroProjection.java
+@@ -0,0 +1,5 @@
++package io.github.franciscopaulinoq.zelaseveriano.infrastructure.persistence.repository;
++
++import io.github.franciscopaulinoq.zelaseveriano.infrastructure.persistence.entity.RelatoEntity;
++
++public record RelatoComBairroProjection(RelatoEntity relato, String bairro) {}
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/RelatoRepositoryImpl.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/RelatoRepositoryImpl.java
+index 9f426f2..843482e 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/RelatoRepositoryImpl.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/RelatoRepositoryImpl.java
+@@ -2,6 +2,7 @@ package io.github.franciscopaulinoq.zelaseveriano.infrastructure.persistence.rep
+ 
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.FiltroRelatos;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.Relato;
++import io.github.franciscopaulinoq.zelaseveriano.domain.model.RelatoComBairro;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.TotalRelatosPorCategoria;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.TotalRelatosPorStatus;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.enums.StatusRelato;
+@@ -70,6 +71,13 @@ public class RelatoRepositoryImpl implements RelatoRepository {
+         .map(mapper::map);
+   }
+ 
++  @Override
++  public Page<RelatoComBairro> findAllComBairro(FiltroRelatos filtro, Pageable pageable) {
++    return jpaRepository
++        .findAllComBairro(filtro.status(), filtro.categoriaId(), paginar(pageable))
++        .map(projecao -> new RelatoComBairro(mapper.map(projecao.relato()), projecao.bairro()));
++  }
++
+   @Override
+   public long countByPerfilIdAndStatus(UUID perfilId, StatusRelato status) {
+     return jpaRepository.countByPerfilIdAndStatus(perfilId, status);
+diff --git a/src/test/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoServiceTest.java b/src/test/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoServiceTest.java
+index 1573ff6..63668de 100644
+--- a/src/test/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoServiceTest.java
++++ b/src/test/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoServiceTest.java
+@@ -26,7 +26,6 @@ import io.github.franciscopaulinoq.zelaseveriano.domain.model.TotalRelatosPorCat
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.TotalRelatosPorStatus;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.enums.StatusRelato;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.repository.CategoriaRepository;
+-import io.github.franciscopaulinoq.zelaseveriano.domain.repository.EnderecoRepository;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.repository.HistoricoStatusRelatoRepository;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.repository.PerfilRepository;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.repository.RelatoRepository;
+@@ -60,8 +59,6 @@ class RelatoServiceTest {
+ 
+   @Mock private CategoriaRepository categoriaRepository;
+ 
+-  @Mock private EnderecoRepository enderecoRepository;
+-
+   @Mock private FileStorage fileStorage;
+ 
+   @Mock private HistoricoStatusRelatoRepository historicoRepository;

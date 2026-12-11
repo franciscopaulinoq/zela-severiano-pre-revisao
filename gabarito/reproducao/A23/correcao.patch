@@ -1,0 +1,26 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java
+index d098b9e..074838a 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java
+@@ -16,6 +16,7 @@ import io.github.franciscopaulinoq.zelaseveriano.domain.model.HistoricoStatusRel
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.LimitesDoMunicipio;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.Perfil;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.Relato;
++import io.github.franciscopaulinoq.zelaseveriano.domain.model.TotalRelatosPorStatus;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.enums.StatusRelato;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.repository.CategoriaRepository;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.repository.HistoricoStatusRelatoRepository;
+@@ -182,10 +183,11 @@ public class RelatoService {
+ 
+   @Transactional(readOnly = true)
+   public EstatisticasRelatosDTO obterEstatisticas() {
+-    long total = relatoRepository.contarPorStatus().stream().mapToLong(item -> item.total()).sum();
++    List<TotalRelatosPorStatus> totaisPorStatus = relatoRepository.contarPorStatus();
++    long total = totaisPorStatus.stream().mapToLong(TotalRelatosPorStatus::total).sum();
+ 
+     return estatisticasComposer.compor(
+-        total, relatoRepository.contarPorStatus(), relatoRepository.contarPorCategoria());
++        total, totaisPorStatus, relatoRepository.contarPorCategoria());
+   }
+ 
+   @Transactional(readOnly = true)

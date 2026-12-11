@@ -1,0 +1,60 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java
+index 43d0a4d..6689689 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java
+@@ -157,6 +157,7 @@ public class RelatoService {
+         relatoRepository.save(relato);
+         atualizados++;
+       }
++      relatoRepository.flushAndClear();
+     } while (!pagina.isEmpty());
+     return atualizados;
+   }
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/RelatoRepository.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/RelatoRepository.java
+index 0796ead..2bd5ffb 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/RelatoRepository.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/RelatoRepository.java
+@@ -28,6 +28,8 @@ public interface RelatoRepository {
+ 
+   Page<Relato> findByUrlFotoStartingWith(String prefixo, Pageable pageable);
+ 
++  void flushAndClear();
++
+   long countByPerfilIdAndStatus(UUID perfilId, StatusRelato status);
+ 
+   boolean existsByCategoriaId(Integer categoriaId);
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/RelatoRepositoryImpl.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/RelatoRepositoryImpl.java
+index 979e932..43aa5d8 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/RelatoRepositoryImpl.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/RelatoRepositoryImpl.java
+@@ -8,6 +8,8 @@ import io.github.franciscopaulinoq.zelaseveriano.domain.model.enums.StatusRelato
+ import io.github.franciscopaulinoq.zelaseveriano.domain.repository.RelatoRepository;
+ import io.github.franciscopaulinoq.zelaseveriano.infrastructure.persistence.entity.RelatoEntity;
+ import io.github.franciscopaulinoq.zelaseveriano.infrastructure.persistence.mapper.RelatoMapper;
++import jakarta.persistence.EntityManager;
++import jakarta.persistence.PersistenceContext;
+ import java.util.List;
+ import java.util.Optional;
+ import java.util.UUID;
+@@ -27,6 +29,8 @@ public class RelatoRepositoryImpl implements RelatoRepository {
+   private final JpaRelatoRepository jpaRepository;
+   private final RelatoMapper mapper;
+ 
++  @PersistenceContext private EntityManager entityManager;
++
+   @Override
+   public Relato save(Relato relato) {
+     RelatoEntity entity = mapper.map(relato);
+@@ -75,6 +79,12 @@ public class RelatoRepositoryImpl implements RelatoRepository {
+     return jpaRepository.findByUrlFotoStartingWithOrderByIdAsc(prefixo, pageable).map(mapper::map);
+   }
+ 
++  @Override
++  public void flushAndClear() {
++    entityManager.flush();
++    entityManager.clear();
++  }
++
+   @Override
+   public long countByPerfilIdAndStatus(UUID perfilId, StatusRelato status) {
+     return jpaRepository.countByPerfilIdAndStatus(perfilId, status);

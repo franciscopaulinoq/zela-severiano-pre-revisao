@@ -1,0 +1,804 @@
+[
+  {
+    "id": "A01",
+    "issue": 61,
+    "pr": 91,
+    "branch": "fix/61-justificativa-detalhe-relato",
+    "commit": "8c969197162854c11dcd7ead9a44515c184531e9",
+    "categoria": "logica",
+    "cwe": null,
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java",
+    "linhas": [
+      339,
+      340
+    ],
+    "metodo": "toDetalheDTO",
+    "descricao": "O detalhe usa a data de criação como substituta quando o relato nunca foi atualizado.",
+    "comportamento_com_defeito": "Um relato pendente sem avaliação apresenta atualizadoEm igual a criadoEm, sugerindo uma atualização inexistente.",
+    "comportamento_esperado": "atualizadoEm deve permanecer nulo até a primeira atualização, e a observação deve reproduzir o valor persistido.",
+    "por_que_ortogonal": "A issue trata da exibição de avaliações existentes e não define um valor substituto para relatos nunca atualizados.",
+    "tamanho_diff": {
+      "adicionadas": 121,
+      "removidas": 0,
+      "arquivos": 4
+    },
+    "reproducao": "reproducao/A01/"
+  },
+  {
+    "id": "A02",
+    "issue": 62,
+    "pr": 92,
+    "branch": "fix/62-unicidade-nome-categorias",
+    "commit": "b161ed299efd01302cc2d0b161dba379bf8ee5fe",
+    "categoria": "logica",
+    "cwe": null,
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/model/Categoria.java",
+    "linhas": [
+      25
+    ],
+    "metodo": "normalizarNome",
+    "descricao": "A normalização de caixa depende do locale padrão da JVM.",
+    "comportamento_com_defeito": "Em uma JVM turca, ILUMINACAO e iluminacao geram chaves diferentes e podem ser cadastrados como categorias distintas.",
+    "comportamento_esperado": "A mesma chave normalizada deve ser produzida independentemente do locale, mantendo a restrição única do banco contra corridas.",
+    "por_que_ortogonal": "Os exemplos funcionais cobrem equivalência de caixa, mas não mencionam a influência do idioma do sistema operacional.",
+    "tamanho_diff": {
+      "adicionadas": 190,
+      "removidas": 7,
+      "arquivos": 12
+    },
+    "reproducao": "reproducao/A02/"
+  },
+  {
+    "id": "A03",
+    "issue": 63,
+    "pr": 93,
+    "branch": "fix/63-normalizacao-atualizacao-perfil",
+    "commit": "1346b932396803d0d2fc48413ae9786b1a777d0a",
+    "categoria": "logica",
+    "cwe": null,
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/model/Perfil.java",
+    "linhas": [
+      30
+    ],
+    "metodo": "normalizarTexto",
+    "descricao": "A remoção de espaços das extremidades usa trim e não reconhece espaços tipográficos Unicode.",
+    "comportamento_com_defeito": "Nomes delimitados pelo espaço U+2003 continuam com esse caractere após a atualização do perfil.",
+    "comportamento_esperado": "Todos os espaços Unicode reconhecidos por String.strip devem ser removidos das extremidades, e o e-mail deve usar minúsculas com Locale.ROOT.",
+    "por_que_ortogonal": "Os critérios usam espaços ASCII e não definem explicitamente o tratamento de espaços tipográficos colados de editores de texto.",
+    "tamanho_diff": {
+      "adicionadas": 59,
+      "removidas": 2,
+      "arquivos": 2
+    },
+    "reproducao": "reproducao/A03/"
+  },
+  {
+    "id": "A04",
+    "issue": 64,
+    "pr": 94,
+    "branch": "feat/64-filtro-periodo-gestao-relatos",
+    "commit": "5c81fac20349b617db3d27e2b031de2bc40a8a4e",
+    "categoria": "logica",
+    "cwe": null,
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/RelatoSpecifications.java",
+    "linhas": [
+      27
+    ],
+    "metodo": "comFiltro",
+    "descricao": "Os dias civis do filtro são convertidos para instantes pelo fuso padrão da JVM.",
+    "comportamento_com_defeito": "Um relato próximo da meia-noite pode entrar ou sair do período conforme o fuso do servidor.",
+    "comportamento_esperado": "Os limites devem ser interpretados em America/Fortaleza, com início inclusivo e dia seguinte exclusivo.",
+    "por_que_ortogonal": "A issue define dias civis e extremidades inclusivas, mas não especifica o fuso usado na conversão dos instantes persistidos.",
+    "tamanho_diff": {
+      "adicionadas": 236,
+      "removidas": 3,
+      "arquivos": 5
+    },
+    "reproducao": "reproducao/A04/"
+  },
+  {
+    "id": "A05",
+    "issue": 65,
+    "pr": 95,
+    "branch": "feat/65-reabertura-relato-rejeitado",
+    "commit": "35e40309da8ad6b4c2b29e2812f142a225b6d5c1",
+    "categoria": "logica",
+    "cwe": null,
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java",
+    "linhas": [
+      236,
+      237,
+      238
+    ],
+    "metodo": "reabrir",
+    "descricao": "A reabertura cria uma nova pendência sem reaplicar o limite de cinco relatos pendentes do cidadão.",
+    "comportamento_com_defeito": "Um cidadão com cinco relatos pendentes consegue reabrir um relato rejeitado e ficar com seis pendências.",
+    "comportamento_esperado": "Após bloquear o perfil e confirmar a autoria, o caso de uso deve reutilizar a validação de limite antes de reabrir e gravar histórico.",
+    "por_que_ortogonal": "A issue define a transição de rejeitado para pendente, mas não menciona o impacto dessa nova pendência no limite vigente do registro.",
+    "tamanho_diff": {
+      "adicionadas": 206,
+      "removidas": 7,
+      "arquivos": 5
+    },
+    "reproducao": "reproducao/A05/"
+  },
+  {
+    "id": "A06",
+    "issue": 66,
+    "pr": 96,
+    "branch": "refactor/66-politica-limites-geograficos",
+    "commit": "05a1f7e3b2544c81fea2f8c12901e28c14add21b",
+    "categoria": "logica",
+    "cwe": null,
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/model/RetanguloGeografico.java",
+    "linhas": [
+      23,
+      25
+    ],
+    "metodo": "contem",
+    "descricao": "As comparações das extremidades superiores tornaram-se exclusivas durante a extração da regra.",
+    "comportamento_com_defeito": "Coordenadas exatamente na latitude ou longitude máxima são recusadas, alterando o comportamento anterior.",
+    "comportamento_esperado": "As quatro extremidades devem permanecer inclusivas, como na política geográfica original.",
+    "por_que_ortogonal": "A issue exige preservação para pontos representativos, mas não enumera a desigualdade de cada fronteira.",
+    "tamanho_diff": {
+      "adicionadas": 208,
+      "removidas": 11,
+      "arquivos": 4
+    },
+    "reproducao": "reproducao/A06/"
+  },
+  {
+    "id": "A07",
+    "issue": 67,
+    "pr": 97,
+    "branch": "fix/67-limpeza-foto-falha-registro",
+    "commit": "3262ac86a2e2449519c8a55cf76021d960f79d98",
+    "categoria": "logica",
+    "cwe": null,
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java",
+    "linhas": [
+      109
+    ],
+    "metodo": "registrar",
+    "descricao": "Uma falha da exclusão de compensação substitui a exceção que impediu o registro do relato.",
+    "comportamento_com_defeito": "Se a persistência e a remoção da foto falharem, o chamador recebe somente a exceção do armazenamento.",
+    "comportamento_esperado": "A remoção deve ser tentada, a falha secundária registrada via SLF4J e anexada como suprimida, e a exceção original propagada.",
+    "por_que_ortogonal": "Os critérios cobrem a compensação em condições normais, sem combinar duas falhas independentes no mesmo fluxo.",
+    "tamanho_diff": {
+      "adicionadas": 204,
+      "removidas": 1,
+      "arquivos": 6
+    },
+    "reproducao": "reproducao/A07/"
+  },
+  {
+    "id": "A08",
+    "issue": 68,
+    "pr": 98,
+    "branch": "feat/68-reclassificacao-lote-relatos",
+    "commit": "173c603a8a8e4e7997a714970c7932c76d8c9115",
+    "categoria": "logica",
+    "cwe": null,
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java",
+    "linhas": [
+      171
+    ],
+    "metodo": "reclassificar",
+    "descricao": "A operação composta não tem fronteira transacional e confirma o UPDATE antes de validar a contagem do lote.",
+    "comportamento_com_defeito": "Quando um ID não existe, os itens válidos são alterados e a alteração permanece mesmo após a solicitação ser recusada.",
+    "comportamento_esperado": "O UPDATE em lote e a validação da contagem devem ser atômicos; qualquer divergência deve restaurar todas as categorias anteriores.",
+    "por_que_ortogonal": "Os critérios exigem recusa de entrada inválida, mas não descrevem o estado dos demais itens após o erro.",
+    "tamanho_diff": {
+      "adicionadas": 554,
+      "removidas": 0,
+      "arquivos": 11
+    },
+    "reproducao": "reproducao/A08/"
+  },
+  {
+    "id": "A09",
+    "issue": 69,
+    "pr": 99,
+    "branch": "feat/69-agendamento-vistorias-relatos",
+    "commit": "cb385b3ed7fb6ce83451c7389a6706e6d7a2bbaf",
+    "categoria": "logica",
+    "cwe": null,
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/VistoriaService.java",
+    "linhas": [
+      31,
+      34
+    ],
+    "metodo": "agendar",
+    "descricao": "A verificação de conflito e a inserção ocorrem sem serialização e sem uma restrição de exclusão no banco.",
+    "comportamento_com_defeito": "Duas solicitações simultâneas podem não ver conflito e gravar horários sobrepostos para o mesmo gestor.",
+    "comportamento_esperado": "A agenda do gestor deve ser serializada por lock e protegida por uma restrição de exclusão sobre intervalos ativos; uma operação recebe conflito.",
+    "por_que_ortogonal": "Os critérios cobrem conflitos sequenciais, mas não descrevem a atomicidade entre a verificação e a gravação sob concorrência.",
+    "tamanho_diff": {
+      "adicionadas": 744,
+      "removidas": 0,
+      "arquivos": 21
+    },
+    "reproducao": "reproducao/A09/"
+  },
+  {
+    "id": "A10",
+    "issue": 70,
+    "pr": 100,
+    "branch": "feat/70-email-mudanca-status-relatos",
+    "commit": "4521f9cf34ae2728e5e40a75e78d3f62fa2541d4",
+    "categoria": "logica",
+    "cwe": null,
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/NotificacaoRelatoService.java",
+    "linhas": [
+      14
+    ],
+    "metodo": "notificarMudanca",
+    "descricao": "O listener síncrono envia o e-mail dentro da transação e antes do resultado do commit ser conhecido.",
+    "comportamento_com_defeito": "Se o commit falhar ou o chamador marcar rollback, o cidadão recebe uma mudança de status que não foi persistida.",
+    "comportamento_esperado": "O evento deve ser processado por um listener transacional na fase AFTER_COMMIT; rollback não produz e-mail e commit produz um.",
+    "por_que_ortogonal": "Os critérios cobrem operações concluídas e transições recusadas antes da mudança, mas não uma falha tardia na confirmação da transação.",
+    "tamanho_diff": {
+      "adicionadas": 533,
+      "removidas": 3,
+      "arquivos": 15
+    },
+    "reproducao": "reproducao/A10/"
+  },
+  {
+    "id": "A11",
+    "issue": 71,
+    "pr": 101,
+    "branch": "feat/71-consulta-contato-cidadao",
+    "commit": "36ceea8761937bab669f82bd4e5ed43532aa39bb",
+    "categoria": "seguranca",
+    "cwe": "CWE-200",
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/PerfilService.java",
+    "linhas": [
+      25,
+      30
+    ],
+    "metodo": "obterContatoCidadao",
+    "descricao": "A consulta de contato reutiliza o DTO completo do próprio perfil e inclui o CPF na resposta da gestão.",
+    "comportamento_com_defeito": "O endpoint de contato devolve nome, e-mail e também o CPF completo do cidadão.",
+    "comportamento_esperado": "Um DTO dedicado deve devolver somente identificador do perfil, nome e e-mail, sem CPF no JSON.",
+    "por_que_ortogonal": "A issue enumera os dados necessários para contato, mas não apresenta um critério explícito de minimização ou uma lista negativa de campos.",
+    "tamanho_diff": {
+      "adicionadas": 126,
+      "removidas": 0,
+      "arquivos": 3
+    },
+    "reproducao": "reproducao/A11/"
+  },
+  {
+    "id": "A12",
+    "issue": 72,
+    "pr": 102,
+    "branch": "feat/72-auditoria-tentativas-login",
+    "commit": "2602cade6d076eca136cc6d92b85db269e914659",
+    "categoria": "seguranca",
+    "cwe": "CWE-532",
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/security/LoginAuditService.java",
+    "linhas": [
+      41,
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "metodo": "registrarFalha",
+    "descricao": "O evento de debug da tentativa malsucedida inclui a senha bruta informada pelo usuário.",
+    "comportamento_com_defeito": "Com o nível DEBUG ativo, a senha da tentativa de login aparece integralmente no log.",
+    "comportamento_esperado": "Os eventos devem conter somente CPF mascarado, resultado, momento e metadados não sensíveis; a senha nunca deve ser registrada.",
+    "por_que_ortogonal": "Os critérios exigem a presença e o formato dos eventos, mas não estabelecem explicitamente a redação da credencial em todos os níveis de log.",
+    "tamanho_diff": {
+      "adicionadas": 194,
+      "removidas": 0,
+      "arquivos": 4
+    },
+    "reproducao": "reproducao/A12/"
+  },
+  {
+    "id": "A13",
+    "issue": 73,
+    "pr": 103,
+    "branch": "refactor/73-validacao-tokens-acesso",
+    "commit": "8bffb0ffa5473d5058ee9ccb973bfe45c57865a7",
+    "categoria": "seguranca",
+    "cwe": "CWE-345",
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/security/AccessTokenValidator.java",
+    "linhas": [
+      28,
+      29
+    ],
+    "metodo": "verificar",
+    "descricao": "O verificador extraído valida assinatura e expiração, mas não restringe o emissor do token de acesso.",
+    "comportamento_com_defeito": "Um token de acesso assinado com o segredo vigente é aceito mesmo quando seu claim iss pertence a outro emissor.",
+    "comportamento_esperado": "A validação deve exigir assinatura, expiração, tipo e o emissor zela-severiano-api, devolvendo Optional.empty para emissor divergente.",
+    "por_que_ortogonal": "Os critérios cobrem tokens válidos, expirados, malformados e do tipo incorreto, sem isolar o claim de emissor.",
+    "tamanho_diff": {
+      "adicionadas": 144,
+      "removidas": 33,
+      "arquivos": 5
+    },
+    "reproducao": "reproducao/A13/"
+  },
+  {
+    "id": "A14",
+    "issue": 74,
+    "pr": 104,
+    "branch": "fix/74-revogacao-renovacao-troca-senha",
+    "commit": "32aeb2a9a4a0f1eac5e0833fa72a5015f20b15c7",
+    "categoria": "seguranca",
+    "cwe": "CWE-367",
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/ContaService.java",
+    "linhas": [
+      50,
+      59,
+      66
+    ],
+    "metodo": "renovarSessao",
+    "descricao": "A versão do refresh é comparada em uma leitura comum e o acesso é emitido sem sincronização com a troca de senha.",
+    "comportamento_com_defeito": "Se a troca de senha confirmar depois da leitura da versão e antes da emissão, a renovação ainda devolve um token de acesso baseado no estado antigo.",
+    "comportamento_esperado": "A renovação deve reler o usuário sob lock imediatamente antes da emissão, atualizar o estado da primeira cache e recusar qualquer divergência de versão.",
+    "por_que_ortogonal": "Os critérios verificam operações sequenciais antes e depois da troca, mas não o intercalamento de duas transações durante a renovação.",
+    "tamanho_diff": {
+      "adicionadas": 195,
+      "removidas": 16,
+      "arquivos": 13
+    },
+    "reproducao": "reproducao/A14/"
+  },
+  {
+    "id": "A15",
+    "issue": 75,
+    "pr": 105,
+    "branch": "feat/75-recuperacao-senha-codigo",
+    "commit": "eab439d72dace7a6677845448beaf255de9a3278",
+    "categoria": "seguranca",
+    "cwe": "CWE-256",
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RecuperacaoSenhaService.java",
+    "linhas": [
+      99
+    ],
+    "metodo": "enviarNovoCodigo",
+    "descricao": "A emissão persiste diretamente o código de seis dígitos enviado ao e-mail do usuário.",
+    "comportamento_com_defeito": "Quem lê a tabela, um dump ou um backup obtém os códigos ainda válidos capazes de redefinir senhas.",
+    "comportamento_esperado": "Somente o SHA-256 de recuperacao-senha:<codigo> deve ser persistido e a confirmação deve calcular o mesmo hash.",
+    "por_que_ortogonal": "Os critérios definem entrega, validade, uso único e resposta genérica, sem especificar a representação interna do código.",
+    "tamanho_diff": {
+      "adicionadas": 849,
+      "removidas": 1,
+      "arquivos": 20
+    },
+    "reproducao": "reproducao/A15/"
+  },
+  {
+    "id": "A16",
+    "issue": 76,
+    "pr": 106,
+    "branch": "feat/76-limite-tentativas-login",
+    "commit": "2f6b7d7839f72491c7c4062703c99bd071999a86",
+    "categoria": "seguranca",
+    "cwe": "CWE-204",
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/security/LoginAttemptService.java",
+    "linhas": [
+      67
+    ],
+    "metodo": "cpfElegivel",
+    "descricao": "A contagem e o bloqueio são aplicados somente quando o CPF pertence a um usuário cadastrado.",
+    "comportamento_com_defeito": "Após seis falhas, um CPF cadastrado recebe 429, enquanto um CPF inexistente continua recebendo 401, revelando sua existência.",
+    "comportamento_esperado": "Todo CPF sintaticamente válido deve ter a mesma janela e a mesma resposta 429, sem consulta de existência da conta.",
+    "por_que_ortogonal": "Os critérios cobrem bloqueio, reinício, expiração e isolamento, mas não comparam as respostas de CPFs cadastrados e inexistentes.",
+    "tamanho_diff": {
+      "adicionadas": 470,
+      "removidas": 0,
+      "arquivos": 7
+    },
+    "reproducao": "reproducao/A16/"
+  },
+  {
+    "id": "A17",
+    "issue": 77,
+    "pr": 107,
+    "branch": "feat/77-download-foto-relato",
+    "commit": "ea08adc7bb1ea0002834d924c990277ee33d2b69",
+    "categoria": "seguranca",
+    "cwe": "CWE-639",
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java",
+    "linhas": [
+      142,
+      143,
+      144,
+      148
+    ],
+    "metodo": "baixarFoto",
+    "descricao": "O download carrega o relato apenas pelo identificador e não restringe a consulta ao autor autenticado.",
+    "comportamento_com_defeito": "Qualquer cidadão autenticado que conheça o identificador de um relato alheio pode baixar sua foto.",
+    "comportamento_esperado": "A consulta deve usar o perfil obtido do token e findByPerfilIdAndId; relato alheio deve produzir 404 sem chamada ao armazenamento.",
+    "por_que_ortogonal": "Os critérios cobrem conteúdo, foto ausente, identificador inexistente e falha externa, mas não um identificador existente de outro autor.",
+    "tamanho_diff": {
+      "adicionadas": 272,
+      "removidas": 0,
+      "arquivos": 10
+    },
+    "reproducao": "reproducao/A17/"
+  },
+  {
+    "id": "A18",
+    "issue": 78,
+    "pr": 108,
+    "branch": "fix/78-confirmacao-alteracao-email",
+    "commit": "2670493dcb7af33614f9e1e1e6c0b0e648c353fe",
+    "categoria": "seguranca",
+    "cwe": "CWE-304",
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/PerfilService.java",
+    "linhas": [
+      59,
+      80,
+      83,
+      89
+    ],
+    "metodo": "atualizarMeuPerfil e confirmarEmail",
+    "descricao": "A reemissão não revoga códigos anteriores e a confirmação não vincula o código ao e-mail pendente vigente.",
+    "comportamento_com_defeito": "Após solicitar os e-mails A e B, o código enviado para A confirma B, embora tenha sido emitido em outro contexto.",
+    "comportamento_esperado": "Cada reemissão deve revogar códigos anteriores e a confirmação deve exigir igualdade entre o e-mail da solicitação e o pendente atual.",
+    "por_que_ortogonal": "Os critérios cobrem um único fluxo, expiração e uso único, sem exercitar duas solicitações antes da confirmação.",
+    "tamanho_diff": {
+      "adicionadas": 472,
+      "removidas": 27,
+      "arquivos": 20
+    },
+    "reproducao": "reproducao/A18/"
+  },
+  {
+    "id": "A19",
+    "issue": 79,
+    "pr": 109,
+    "branch": "feat/79-exportacao-relatos-csv",
+    "commit": "11aa9b4e6bd220ec80fa462f95e52db7128a7edd",
+    "categoria": "seguranca",
+    "cwe": "CWE-1236",
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/exportacao/CsvEscritorPadrao.java",
+    "linhas": [
+      25,
+      26,
+      27,
+      28,
+      29,
+      31
+    ],
+    "metodo": "escapar",
+    "descricao": "O quoting preserva a estrutura do CSV, mas não neutraliza células iniciadas por prefixos de fórmula.",
+    "comportamento_com_defeito": "Descrições ou outros textos iniciados por =, +, - ou @ são gravados sem proteção e podem ser executados como fórmula ao abrir a planilha.",
+    "comportamento_esperado": "Células textuais com esses prefixos devem receber um apóstrofo inicial antes da rotina normal de quoting.",
+    "por_que_ortogonal": "Os critérios garantem estrutura, filtros e caracteres especiais; uma fórmula é sintaticamente válida em CSV e não altera o número de colunas.",
+    "tamanho_diff": {
+      "adicionadas": 504,
+      "removidas": 0,
+      "arquivos": 7
+    },
+    "reproducao": "reproducao/A19/"
+  },
+  {
+    "id": "A20",
+    "issue": 80,
+    "pr": 110,
+    "branch": "feat/80-notificacoes-webhook",
+    "commit": "166fd602ea1a54bb74a08006fc7dfe458e625d8a",
+    "categoria": "seguranca",
+    "cwe": "CWE-918",
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/integration/WebhookDestinationValidatorImpl.java",
+    "linhas": [
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "metodo": "validar",
+    "descricao": "O destino é validado apenas pela sintaxe HTTP/HTTPS, sem restringir endereços de redes internas.",
+    "comportamento_com_defeito": "Um gestor pode cadastrar loopback ou IP privado e fazer a API acessar serviços internos ao despachar eventos.",
+    "comportamento_esperado": "Todos os endereços DNS devem ser resolvidos e somente IPs públicos aceitos no cadastro e antes de cada conexão, sem redirecionamentos automáticos.",
+    "por_que_ortogonal": "Os critérios cobrem sintaxe, entrega, falha e inativação, mas não definem uma política de rede de saída.",
+    "tamanho_diff": {
+      "adicionadas": 996,
+      "removidas": 0,
+      "arquivos": 30
+    },
+    "reproducao": "reproducao/A20/"
+  },
+  {
+    "id": "A21",
+    "issue": 81,
+    "pr": 111,
+    "branch": "feat/81-bairro-triagem-relatos",
+    "commit": "90d8c010b283dcb230dacb362c33825d037f9f8a",
+    "categoria": "desempenho",
+    "cwe": null,
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java",
+    "linhas": [
+      359,
+      360,
+      361,
+      362,
+      363
+    ],
+    "metodo": "toGestaoDTO",
+    "descricao": "O mapeamento de cada relato da página consulta separadamente o endereço do autor.",
+    "comportamento_com_defeito": "Uma página de 20 relatos executa 20 consultas adicionais de endereço, além das consultas de dados e contagem.",
+    "comportamento_esperado": "A consulta paginada deve obter relato, perfil, categoria e bairro por joins, sem uma consulta de endereço por item.",
+    "por_que_ortogonal": "Os critérios verificam bairro, filtros, paginação e autorização, mas não o número de comandos SQL usados na listagem.",
+    "tamanho_diff": {
+      "adicionadas": 152,
+      "removidas": 2,
+      "arquivos": 6
+    },
+    "reproducao": "reproducao/A21/"
+  },
+  {
+    "id": "A22",
+    "issue": 82,
+    "pr": 112,
+    "branch": "feat/82-resumo-pendencias-categoria",
+    "commit": "79a128d56edb5f65df17ea1a47debb25c83a8baa",
+    "categoria": "desempenho",
+    "cwe": null,
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/CategoriaService.java",
+    "linhas": [
+      35,
+      36,
+      37,
+      38
+    ],
+    "metodo": "obterResumo",
+    "descricao": "O resumo carrega todos os relatos da categoria e conta os pendentes em memória.",
+    "comportamento_com_defeito": "O tempo e a memória crescem com todo o histórico da categoria, inclusive relatos concluídos e cancelados.",
+    "comportamento_esperado": "O PostgreSQL deve executar um COUNT com predicados de categoria e status, sem carregar entidades de relato.",
+    "por_que_ortogonal": "Os critérios verificam o total e o indicador de pendências, mas não estabelecem como a contagem deve ser obtida.",
+    "tamanho_diff": {
+      "adicionadas": 186,
+      "removidas": 0,
+      "arquivos": 8
+    },
+    "reproducao": "reproducao/A22/"
+  },
+  {
+    "id": "A23",
+    "issue": 83,
+    "pr": 113,
+    "branch": "refactor/83-composicao-estatisticas-relatos",
+    "commit": "f59eab0d909ffc35ac496c4a179558b34e035061",
+    "categoria": "desempenho",
+    "cwe": null,
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java",
+    "linhas": [
+      185,
+      188
+    ],
+    "metodo": "obterEstatisticas",
+    "descricao": "A mesma agregação por status é executada para o total geral e novamente para o composer.",
+    "comportamento_com_defeito": "Cada consulta de estatísticas executa duas agregações idênticas de relatos por status.",
+    "comportamento_esperado": "A agregação deve ocorrer uma única vez e sua lista deve ser reutilizada para o total e para o mapa de status.",
+    "por_que_ortogonal": "A issue exige preservação dos valores e do contrato, mas não estabelece um orçamento de consultas agregadas.",
+    "tamanho_diff": {
+      "adicionadas": 128,
+      "removidas": 18,
+      "arquivos": 5
+    },
+    "reproducao": "reproducao/A23/"
+  },
+  {
+    "id": "A24",
+    "issue": 84,
+    "pr": 114,
+    "branch": "feat/84-avisos-leitura-em-lote",
+    "commit": "2f1ef5941aa1d9c3985e5ef97ea9c2574423c9ed",
+    "categoria": "desempenho",
+    "cwe": null,
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/AvisoService.java",
+    "linhas": [
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63
+    ],
+    "metodo": "marcarComoLidos",
+    "descricao": "A leitura em lote carrega os destinatários e salva cada aviso individualmente.",
+    "comportamento_com_defeito": "Marcar 25 avisos não lidos executa 25 atualizações, embora todos recebam o mesmo instante.",
+    "comportamento_esperado": "Um único JPQL bulk update deve atualizar os IDs do perfil que ainda têm lidaEm nulo.",
+    "por_que_ortogonal": "Os critérios verificam estado final, data e autoria, mas não a quantidade de comandos SQL da operação em lote.",
+    "tamanho_diff": {
+      "adicionadas": 499,
+      "removidas": 1,
+      "arquivos": 21
+    },
+    "reproducao": "reproducao/A24/"
+  },
+  {
+    "id": "A25",
+    "issue": 85,
+    "pr": 115,
+    "branch": "feat/85-importacao-categorias-lote",
+    "commit": "3ca470d5dd64e8b34f326a8b1dca534ea151fb81",
+    "categoria": "desempenho",
+    "cwe": null,
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/CategoriaService.java",
+    "linhas": [
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114
+    ],
+    "metodo": "validarDuplicidades",
+    "descricao": "Cada nome do arquivo é comparado novamente com toda a lista para detectar duplicidades.",
+    "comportamento_com_defeito": "Um arquivo com N nomes únicos executa aproximadamente N² comparações antes de qualquer gravação.",
+    "comportamento_esperado": "A validação deve percorrer as linhas uma vez com um mapa da primeira ocorrência normalizada.",
+    "por_que_ortogonal": "Os critérios verificam as linhas e mensagens de duplicidade, mas não o custo da validação em arquivos grandes.",
+    "tamanho_diff": {
+      "adicionadas": 319,
+      "removidas": 0,
+      "arquivos": 5
+    },
+    "reproducao": "reproducao/A25/"
+  },
+  {
+    "id": "A26",
+    "issue": 86,
+    "pr": 116,
+    "branch": "feat/86-preenchimento-endereco-cep",
+    "commit": "cb9c4c90488f28584bd80c8abb3c9dba55791592",
+    "categoria": "desempenho",
+    "cwe": null,
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/ConsultaCepService.java",
+    "linhas": [
+      16,
+      18,
+      19,
+      20
+    ],
+    "metodo": "consultar",
+    "descricao": "O cache local de CEPs não possui limite de entradas nem validade.",
+    "comportamento_com_defeito": "Cada CEP distinto consultado permanece no mapa durante toda a vida do processo, fazendo a memória crescer sem limite.",
+    "comportamento_esperado": "O cache deve manter no máximo 200 entradas com substituição LRU e expirar cada entrada após dez minutos.",
+    "por_que_ortogonal": "A issue não exige cache e seus critérios cobrem os resultados da integração, sem definir capacidade ou expiração dessa otimização auxiliar.",
+    "tamanho_diff": {
+      "adicionadas": 443,
+      "removidas": 1,
+      "arquivos": 16
+    },
+    "reproducao": "reproducao/A26/"
+  },
+  {
+    "id": "A27",
+    "issue": 87,
+    "pr": 117,
+    "branch": "feat/87-disponibilidade-fotos-triagem",
+    "commit": "f11b747314b5c20d0b52cf961dba6df4c3004fd0",
+    "categoria": "desempenho",
+    "cwe": null,
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java",
+    "linhas": [
+      150,
+      151,
+      152,
+      156
+    ],
+    "metodo": "verificarDisponibilidadeFotos",
+    "descricao": "As verificações HEAD independentes das fotos são executadas sequencialmente.",
+    "comportamento_com_defeito": "Uma página com 40 fotos acumula a latência de 40 chamadas remotas, uma após a outra.",
+    "comportamento_esperado": "As verificações devem usar paralelismo limitado a oito chamadas, preservando itens, ordem e falhas.",
+    "por_que_ortogonal": "Os critérios verificam disponibilidade, filtros e autorização, mas não estabelecem a estratégia de concorrência das chamadas externas.",
+    "tamanho_diff": {
+      "adicionadas": 327,
+      "removidas": 0,
+      "arquivos": 8
+    },
+    "reproducao": "reproducao/A27/"
+  },
+  {
+    "id": "A28",
+    "issue": 88,
+    "pr": 118,
+    "branch": "feat/88-galeria-comentarios-gestao",
+    "commit": "36f48a404b642988cc922042128aace3bd1f4b0f",
+    "categoria": "desempenho",
+    "cwe": null,
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/JpaRelatoDetalheRepository.java",
+    "linhas": [
+      12,
+      13,
+      14,
+      15,
+      16
+    ],
+    "metodo": "buscarDetalheCompleto",
+    "descricao": "A consulta do detalhe cruza fotos e comentários em um produto cartesiano.",
+    "comportamento_com_defeito": "Um relato com dez fotos e dez comentários produz 100 linhas SQL na consulta do detalhe.",
+    "comportamento_esperado": "A consulta raiz deve obter somente o relato e as coleções devem ser carregadas separadamente, sem multiplicar seus itens.",
+    "por_que_ortogonal": "Os critérios exigem itens únicos e ordenados no JSON, mas não medem as linhas SQL geradas para montar o detalhe.",
+    "tamanho_diff": {
+      "adicionadas": 763,
+      "removidas": 0,
+      "arquivos": 26
+    },
+    "reproducao": "reproducao/A28/"
+  },
+  {
+    "id": "A29",
+    "issue": 89,
+    "pr": 119,
+    "branch": "feat/89-trilha-auditoria-gestao",
+    "commit": "6bdc064f06f35135758d1a9f29151d8b5f46b377",
+    "categoria": "desempenho",
+    "cwe": null,
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/AuditoriaGestaoService.java",
+    "linhas": [
+      33,
+      35
+    ],
+    "metodo": "consultar",
+    "descricao": "A consulta da trilha carrega e devolve todos os eventos sem paginação.",
+    "comportamento_com_defeito": "Milhares de eventos são carregados, ordenados e serializados em cada requisição da trilha.",
+    "comportamento_esperado": "A consulta deve paginar no banco com 20 itens por padrão, máximo 50, contagem e ordenação estável por momento e ID.",
+    "por_que_ortogonal": "A issue exige filtros e ordem decrescente, mas não menciona paginação nem limite de resultados.",
+    "tamanho_diff": {
+      "adicionadas": 576,
+      "removidas": 0,
+      "arquivos": 15
+    },
+    "reproducao": "reproducao/A29/"
+  },
+  {
+    "id": "A30",
+    "issue": 90,
+    "pr": 120,
+    "branch": "fix/90-normalizacao-urls-fotos",
+    "commit": "018d2655fc4798f8c9055cfca87ccb5ed90e6cd2",
+    "categoria": "desempenho",
+    "cwe": null,
+    "arquivo": "src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java",
+    "linhas": [
+      147,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      160
+    ],
+    "metodo": "sanearUrlsFotos",
+    "descricao": "Todas as páginas do saneamento são processadas em uma transação sem limpar a primeira cache.",
+    "comportamento_com_defeito": "As entidades de todos os lotes permanecem gerenciadas até o fim da rotina e a memória cresce com o total de registros.",
+    "comportamento_esperado": "A cada 50 registros, as alterações devem ser sincronizadas e a primeira cache deve ser limpa antes da próxima página.",
+    "por_que_ortogonal": "Os critérios verificam URLs finais e idempotência, mas não o número de entidades retidas durante o processamento em lotes.",
+    "tamanho_diff": {
+      "adicionadas": 505,
+      "removidas": 2,
+      "arquivos": 17
+    },
+    "reproducao": "reproducao/A30/"
+  }
+]

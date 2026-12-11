@@ -1,0 +1,44 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/CategoriaService.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/CategoriaService.java
+index a837e59..af1254e 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/CategoriaService.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/CategoriaService.java
+@@ -13,6 +13,7 @@ import java.io.BufferedReader;
+ import java.io.IOException;
+ import java.io.Reader;
+ import java.util.ArrayList;
++import java.util.HashMap;
+ import java.util.List;
+ import java.util.Locale;
+ import java.util.Set;
+@@ -94,23 +95,15 @@ public class CategoriaService {
+ 
+   static void validarDuplicidades(
+       List<LinhaCategoria> linhas, List<ImportacaoCategoriaErroDTO> erros) {
++    HashMap<String, Integer> primeirasOcorrencias = new HashMap<>();
+     for (LinhaCategoria linha : linhas) {
+-      String chave = normalizarNome(linha.nome());
+-      long ocorrencias =
+-          linhas.stream().filter(outra -> normalizarNome(outra.nome()).equals(chave)).count();
+-      if (ocorrencias > 1) {
+-        LinhaCategoria primeira =
+-            linhas.stream()
+-                .filter(outra -> normalizarNome(outra.nome()).equals(chave))
+-                .findFirst()
+-                .orElseThrow();
+-        if (primeira.numeroLinha() != linha.numeroLinha()) {
+-          erros.add(
+-              new ImportacaoCategoriaErroDTO(
+-                  linha.numeroLinha(),
+-                  "Nome duplicado no arquivo; primeira ocorrência na linha %d."
+-                      .formatted(primeira.numeroLinha())));
+-        }
++      Integer primeira =
++          primeirasOcorrencias.putIfAbsent(normalizarNome(linha.nome()), linha.numeroLinha());
++      if (primeira != null) {
++        erros.add(
++            new ImportacaoCategoriaErroDTO(
++                linha.numeroLinha(),
++                "Nome duplicado no arquivo; primeira ocorrência na linha %d.".formatted(primeira)));
+       }
+     }
+   }

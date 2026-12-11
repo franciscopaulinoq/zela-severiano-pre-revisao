@@ -1,0 +1,95 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/CategoriaService.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/CategoriaService.java
+index c0db19c..d688606 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/CategoriaService.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/CategoriaService.java
+@@ -33,9 +33,7 @@ public class CategoriaService {
+             .findById(categoriaId)
+             .orElseThrow(() -> new RecursoNaoEncontradoException("Categoria não encontrada."));
+     long totalPendentes =
+-        relatoRepository.findAllByCategoriaId(categoriaId).stream()
+-            .filter(relato -> relato.getStatus() == StatusRelato.PENDENTE)
+-            .count();
++        relatoRepository.countByCategoriaIdAndStatus(categoriaId, StatusRelato.PENDENTE);
+ 
+     return new CategoriaResumoDTO(
+         categoria.getId(), categoria.getNome(), totalPendentes, totalPendentes > 0);
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/RelatoRepository.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/RelatoRepository.java
+index ed187f1..61f16ea 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/RelatoRepository.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/repository/RelatoRepository.java
+@@ -26,7 +26,7 @@ public interface RelatoRepository {
+ 
+   Page<Relato> findAll(FiltroRelatos filtro, Pageable pageable);
+ 
+-  List<Relato> findAllByCategoriaId(Integer categoriaId);
++  long countByCategoriaIdAndStatus(Integer categoriaId, StatusRelato status);
+ 
+   long countByPerfilIdAndStatus(UUID perfilId, StatusRelato status);
+ 
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/JpaRelatoRepository.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/JpaRelatoRepository.java
+index 24ff13d..010735a 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/JpaRelatoRepository.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/JpaRelatoRepository.java
+@@ -33,8 +33,7 @@ public interface JpaRelatoRepository
+ 
+   boolean existsByCategoriaId(Integer categoriaId);
+ 
+-  @EntityGraph(attributePaths = {"perfil", "categoria", "perfil.usuario"})
+-  List<RelatoEntity> findAllByCategoriaId(Integer categoriaId);
++  long countByCategoriaIdAndStatus(Integer categoriaId, StatusRelato status);
+ 
+   @Query(
+       """
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/RelatoRepositoryImpl.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/RelatoRepositoryImpl.java
+index 0f8d1ab..5344002 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/RelatoRepositoryImpl.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/persistence/repository/RelatoRepositoryImpl.java
+@@ -71,8 +71,8 @@ public class RelatoRepositoryImpl implements RelatoRepository {
+   }
+ 
+   @Override
+-  public List<Relato> findAllByCategoriaId(Integer categoriaId) {
+-    return jpaRepository.findAllByCategoriaId(categoriaId).stream().map(mapper::map).toList();
++  public long countByCategoriaIdAndStatus(Integer categoriaId, StatusRelato status) {
++    return jpaRepository.countByCategoriaIdAndStatus(categoriaId, status);
+   }
+ 
+   @Override
+diff --git a/src/test/java/io/github/franciscopaulinoq/zelaseveriano/application/service/CategoriaServiceTest.java b/src/test/java/io/github/franciscopaulinoq/zelaseveriano/application/service/CategoriaServiceTest.java
+index 951a8d0..7fac32b 100644
+--- a/src/test/java/io/github/franciscopaulinoq/zelaseveriano/application/service/CategoriaServiceTest.java
++++ b/src/test/java/io/github/franciscopaulinoq/zelaseveriano/application/service/CategoriaServiceTest.java
+@@ -11,11 +11,9 @@ import io.github.franciscopaulinoq.zelaseveriano.application.dto.CategoriaDTO;
+ import io.github.franciscopaulinoq.zelaseveriano.application.dto.CategoriaRegistroDTO;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.exception.CategoriaEmUsoException;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.Categoria;
+-import io.github.franciscopaulinoq.zelaseveriano.domain.model.Relato;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.model.enums.StatusRelato;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.repository.CategoriaRepository;
+ import io.github.franciscopaulinoq.zelaseveriano.domain.repository.RelatoRepository;
+-import java.util.List;
+ import java.util.Optional;
+ import org.junit.jupiter.api.Test;
+ import org.junit.jupiter.api.extension.ExtendWith;
+@@ -99,12 +97,7 @@ class CategoriaServiceTest {
+     when(categoriaRepository.findById(3))
+         .thenReturn(
+             Optional.of(Categoria.builder().id(3).nome("Limpeza").iconeNome("trash").build()));
+-    when(relatoRepository.findAllByCategoriaId(3))
+-        .thenReturn(
+-            List.of(
+-                Relato.builder().status(StatusRelato.PENDENTE).build(),
+-                Relato.builder().status(StatusRelato.CONCLUIDO).build(),
+-                Relato.builder().status(StatusRelato.PENDENTE).build()));
++    when(relatoRepository.countByCategoriaIdAndStatus(3, StatusRelato.PENDENTE)).thenReturn(2L);
+ 
+     var resumo = categoriaService.obterResumo(3);
+ 
+@@ -119,6 +112,6 @@ class CategoriaServiceTest {
+ 
+     assertThatThrownBy(() -> categoriaService.obterResumo(99))
+         .isInstanceOf(IllegalArgumentException.class);
+-    verify(relatoRepository, never()).findAllByCategoriaId(any());
++    verify(relatoRepository, never()).countByCategoriaIdAndStatus(any(), any());
+   }
+ }

@@ -1,0 +1,14 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/model/RetanguloGeografico.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/model/RetanguloGeografico.java
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/model/RetanguloGeografico.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/domain/model/RetanguloGeografico.java
+@@ -19,8 +19,8 @@ public record RetanguloGeografico(
+       return false;
+     }
+     return latitude >= latitudeMinima
+-        && latitude < latitudeMaxima
++        && latitude <= latitudeMaxima
+         && longitude >= longitudeMinima
+-        && longitude < longitudeMaxima;
++        && longitude <= longitudeMaxima;
+   }
+ }

@@ -1,0 +1,22 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/PerfilService.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/PerfilService.java
+index 6c8bc22..a9c4593 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/PerfilService.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/PerfilService.java
+@@ -56,6 +56,7 @@ public class PerfilService {
+       return toPerfilMeDTO(perfilRepository.save(perfil));
+     }
+ 
++    solicitacaoRepository.revogarAnteriores(perfil.getId(), agora);
+     String codigo = String.format("%06d", secureRandom.nextInt(1_000_000));
+     solicitacaoRepository.save(
+         SolicitacaoAlteracaoEmail.builder()
+@@ -80,7 +81,8 @@ public class PerfilService {
+             .findByPerfilIdAndCodigoHash(perfil.getId(), hash(codigo))
+             .orElseThrow(() -> new IllegalArgumentException("Código inválido ou expirado."));
+     OffsetDateTime agora = OffsetDateTime.now(clock);
+-    if (solicitacao.estaExpirada(agora)) {
++    if (solicitacao.estaExpirada(agora)
++        || !solicitacao.getEmailSolicitado().equals(perfil.getEmailPendente())) {
+       throw new IllegalArgumentException("Código inválido ou expirado.");
+     }
+ 

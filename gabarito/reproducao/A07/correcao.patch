@@ -1,0 +1,33 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/application/service/RelatoService.java
+@@ -30,6 +30,7 @@ import java.util.Map;
+ import java.util.Set;
+ import java.util.UUID;
+ import lombok.RequiredArgsConstructor;
++import lombok.extern.slf4j.Slf4j;
+ import org.springframework.data.domain.Page;
+ import org.springframework.data.domain.Pageable;
+ import org.springframework.stereotype.Service;
+@@ -36,5 +37,6 @@ import org.springframework.transaction.annotation.Transactional;
+ import org.springframework.transaction.annotation.Transactional;
+ 
++@Slf4j
+ @Service
+ @RequiredArgsConstructor
+ public class RelatoService {
+@@ -105,8 +107,13 @@ public class RelatoService {
+     try {
+       return toCriadoDTO(relatoRepository.save(relato));
+     } catch (RuntimeException ex) {
+       if (urlFoto != null) {
+-        fileStorage.excluir(urlFoto);
++        try {
++          fileStorage.excluir(urlFoto);
++        } catch (RuntimeException falhaCompensacao) {
++          ex.addSuppressed(falhaCompensacao);
++          log.warn("Falha ao excluir foto durante a compensação do registro.", falhaCompensacao);
++        }
+       }
+       throw ex;
+     }

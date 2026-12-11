@@ -1,0 +1,12 @@
+diff --git a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/security/AccessTokenValidator.java b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/security/AccessTokenValidator.java
+index 2fce6a1..c5502d2 100644
+--- a/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/security/AccessTokenValidator.java
++++ b/src/main/java/io/github/franciscopaulinoq/zelaseveriano/infrastructure/security/AccessTokenValidator.java
+@@ -26,6 +26,7 @@ public class AccessTokenValidator {
+ 
+   public AccessTokenValidator(Clock clock, @Value("${api.security.token.secret}") String secret) {
+     var verification = (JWTVerifier.BaseVerification) JWT.require(Algorithm.HMAC256(secret));
++    verification.withIssuer(ISSUER);
+     this.verifier = verification.build(clock);
+   }
+ 
