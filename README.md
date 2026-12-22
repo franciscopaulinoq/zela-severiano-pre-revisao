@@ -41,6 +41,7 @@ Na API estão o restante dos materiais:
 
 Preços usados (US$ por milhão de tokens de entrada/saída, consulta em 07/11/2026):
 `gpt-6.1-sol` 2,00/10,00; `claude-sonnet-5-5` 2,00/10,00; `gemini-3.8-flash` 0,75/3,75.
+O preço do `gemini-3.8-flash` é promocional, vigente na data da coleta; o regular é 1,50/7,50.
 
 ## `dados/comentarios.csv`
 
@@ -61,10 +62,3 @@ Preços usados (US$ por milhão de tokens de entrada/saída, consulta em 07/11/2
   tolerância de linhas;
 - `N`: demais casos. Indica apenas que o comentário não aponta o defeito inserido, sem julgamento sobre
   sua validade.
-
-## Testes estatísticos
-
-Os valores p do teste Q de Cochran e do teste de McNemar são exatos, calculados pela enumeração das
-permutações possíveis. A aproximação pela distribuição qui-quadrado, padrão em várias ferramentas,
-gera valores diferentes. As comparações dois a dois usam a correção de Holm entre os três pares de cada
-nível.
